@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+:root {
+  --primary: #FBEBD1;
+  --secondary: #FEF8E6;
+  --background: #ffffff;
+  --white: #ffffff;
+  --black: #000000;
+  --vivid-red: #EF1D27;
+}
+
+/* Single Product Page */
+.sp-problem-section .prose li::before {
+    content: "🚫";
+    color: #E55D6E;
+}
+
+.sp-solution-section .prose li::before {
+    content: "✅";
+    color: #22c55e;
+}
+
+.sp-features-section .prose li::before {
+    content: "⭐";
+    color: #facc15;
+}
+
+.sp-problem-section .prose li, .sp-solution-section .prose li, .sp-features-section .prose li {
+    margin-bottom: 0.5rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* Global CSS */
+.container {
+  max-width: 1280px;
+  margin: 0 auto;
+}

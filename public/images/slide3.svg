@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720">
+  <rect width="1200" height="720" fill="#ecfeff" />
+  <rect x="80" y="120" width="1040" height="480" rx="28" fill="#f8fafc" stroke="#0f766e" stroke-width="8" />
+  <path d="M280 520c60-180 180-280 320-280s260 100 320 280" fill="#14b8a6" opacity="0.9" />
+  <circle cx="360" cy="300" r="90" fill="#0f766e" />
+  <rect x="560" y="240" width="300" height="40" rx="20" fill="#111827" />
+  <rect x="560" y="320" width="250" height="32" rx="16" fill="#4b5563" />
+  <rect x="560" y="380" width="280" height="32" rx="16" fill="#4b5563" />
+  <text x="180" y="640" font-family="Arial, sans-serif" font-size="54" font-weight="700" fill="#0f172a">New Arrivals</text>
+</svg>
