@@ -1,9 +1,8 @@
-// app/components/FacebookPixel.tsx
 'use client';
 
 import Script from 'next/script';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef, Suspense } from 'react';
 
 declare global {
   interface Window {
@@ -16,22 +15,21 @@ interface FacebookPixelProps {
   pixelId: string;
 }
 
-export default function FacebookPixel({ pixelId }: FacebookPixelProps) {
+// ✅ Separate component that uses useSearchParams
+function FacebookPixelContent({ pixelId }: { pixelId: string }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isClient, setIsClient] = useState(false);
+  const initialized = useRef(false);
 
-  // Mark component as client-side only
   useEffect(() => {
     setIsClient(true);
   }, []);
 
-  // Track page views on route change
   useEffect(() => {
-    if (!isClient || !pixelId || typeof window === 'undefined') return;
+    if (!isClient || !pixelId || initialized.current) return;
 
-    // Initialize fbq if not already loaded
-    if (!window.fbq) {
+    if (typeof window !== 'undefined' && !window.fbq) {
       window.fbq = function() {
         if (window.fbq.callMethod) {
           window.fbq.callMethod.apply(window.fbq, arguments);
@@ -45,17 +43,16 @@ export default function FacebookPixel({ pixelId }: FacebookPixelProps) {
       window.fbq.queue = [];
     }
 
-    // Initialize pixel
-    window.fbq('init', pixelId);
-    window.fbq('track', 'PageView');
+    if (window.fbq && !initialized.current) {
+      window.fbq('init', pixelId);
+      window.fbq('track', 'PageView');
+      initialized.current = true;
+      console.log('[Facebook Pixel] ✅ Initialized with ID:', pixelId);
+    }
   }, [pixelId, isClient]);
 
-  // Track page views when route changes
   useEffect(() => {
-    if (!isClient || !window.fbq) return;
-
-    // Track page view on route change
-    const url = pathname + (searchParams?.toString() ? `?${searchParams.toString()}` : '');
+    if (!isClient || !window.fbq || !initialized.current) return;
     window.fbq('track', 'PageView');
   }, [pathname, searchParams, isClient]);
 
@@ -63,7 +60,6 @@ export default function FacebookPixel({ pixelId }: FacebookPixelProps) {
 
   return (
     <>
-      {/* Facebook Pixel Script - Loads after page interactive */}
       <Script
         id="facebook-pixel"
         strategy="afterInteractive"
@@ -77,13 +73,10 @@ export default function FacebookPixel({ pixelId }: FacebookPixelProps) {
             t.src=v;s=b.getElementsByTagName(e)[0];
             s.parentNode.insertBefore(t,s)}(window, document,'script',
             'https://connect.facebook.net/en_US/fbevents.js');
-            fbq('init', '${pixelId}');
-            fbq('track', 'PageView');
           `,
         }}
       />
       
-      {/* Noscript fallback for users with JavaScript disabled */}
       <noscript>
         <img
           height="1"
@@ -94,5 +87,14 @@ export default function FacebookPixel({ pixelId }: FacebookPixelProps) {
         />
       </noscript>
     </>
+  );
+}
+
+// ✅ Main component with Suspense boundary
+export default function FacebookPixel({ pixelId }: FacebookPixelProps) {
+  return (
+    <Suspense fallback={null}>
+      <FacebookPixelContent pixelId={pixelId} />
+    </Suspense>
   );
 }

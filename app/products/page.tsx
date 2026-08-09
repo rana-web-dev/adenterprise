@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { addToCart, CartItem, readCart } from '@/lib/cart';
 import { useFacebookPixel } from '@/app/hooks/useFacebookPixel';
 import { generateEventId } from '@/lib/eventId';
-import { hasTrackedEvent, markEventTracked } from '@/lib/trackedEvents';
 
 interface ProductRecord {
     _id: string;
@@ -37,6 +36,7 @@ const truncateWords = (text: string, maxWords = 10) => {
 };
 
 export default function ProductsPage() {
+    const hasTracked = useRef(false);
     const viewCategoryTracked = useRef(false);
     const { trackEvent } = useFacebookPixel();
     const router = useRouter();
@@ -90,40 +90,32 @@ export default function ProductsPage() {
         setCartItems(readCart());
     }, []);
 
-    // ✅ CORRECT - Remove trackEvent from dependencies
-useEffect(() => {
-    if (products.length === 0 || viewCategoryTracked.current) return;
+    // ✅ Track ViewCategory - No sessionStorage check
+    useEffect(() => {
+        if (products.length === 0 || hasTracked.current) return;
 
-    const eventKey = 'viewcategory_all_products';
-    
-    if (hasTrackedEvent(eventKey)) {
-        console.log('[Facebook Pixel] ViewCategory already tracked');
-        return;
-    }
+        const eventId = generateEventId();
 
-    const eventId = generateEventId();
-    
-    try {
-        trackEvent('ViewCategory', {
-            category_name: 'All Products',
-            content_ids: products.map(p => p._id),
-            contents: products.map(p => ({
-                id: p._id,
-                quantity: 1,
-                item_price: p.regularPrice,
-            })),
-            currency: 'BDT',
-            num_items: products.length,
-        }, eventId);
-        
-        markEventTracked(eventKey);
-        viewCategoryTracked.current = true;
-        console.log('[Facebook Pixel] ViewCategory tracked:', eventId);
-        
-    } catch (error) {
-        console.error('[Facebook Pixel] Failed to track ViewCategory:', error);
-    }
-}, [products]); // ✅ Only products as dependency
+        try {
+            trackEvent('ViewCategory', {
+                category_name: 'All Products',
+                content_ids: products.map(p => p._id),
+                contents: products.slice(0, 10).map(p => ({
+                    id: p._id,
+                    quantity: 1,
+                    item_price: p.regularPrice,
+                })),
+                currency: 'BDT',
+                num_items: products.length,
+            }, eventId);
+
+            hasTracked.current = true;
+            console.log('[Facebook Pixel] ViewCategory tracked:', eventId);
+
+        } catch (error) {
+            console.error('[Facebook Pixel] Failed to track ViewCategory:', error);
+        }
+    }, [products, trackEvent]);
 
     const refreshCart = () => {
         setCartItems(readCart());

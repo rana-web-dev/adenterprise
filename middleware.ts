@@ -4,7 +4,7 @@ import type { NextRequest } from 'next/server';
 export function middleware(request: NextRequest) {
     const { pathname } = request.nextUrl;
 
-    if (pathname.startsWith('/dashboard')) {
+    if (pathname.startsWith('/admin/dashboard')) {
         const session = request.cookies.get('admin_session')?.value;
 
         if (!session) {
@@ -20,5 +20,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-    matcher: ['/dashboard/:path*', '/admin/login'],
+    matcher: ['/admin/dashboard/:path*', '/admin/login'],
 };

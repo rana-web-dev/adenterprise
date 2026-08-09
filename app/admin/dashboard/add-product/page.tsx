@@ -480,7 +480,7 @@ export default function AddProductPage({ onCreated }: { onCreated?: () => void }
             if (typeof onCreated === 'function') {
                 onCreated();
             } else {
-                router.push('/dashboard/products');
+                router.push('/admin/dashboard');
             }
 
         } catch (error) {

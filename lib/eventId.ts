@@ -23,5 +23,6 @@ export function generateEventIdFromOrder(orderId: string): string {
  * Checks if an event ID is valid
  */
 export function isValidEventId(eventId: string): boolean {
-  return eventId && eventId.length > 0;
+  if (!eventId) return false;
+  return eventId.length > 0;
 }

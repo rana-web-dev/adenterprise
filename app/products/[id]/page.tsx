@@ -12,7 +12,6 @@ import { FiMapPin, FiPhone, FiShoppingBag, FiShoppingCart } from 'react-icons/fi
 import { FaFacebookF } from 'react-icons/fa6';
 import { useFacebookPixel } from '@/app/hooks/useFacebookPixel';
 import { generateEventId } from '@/lib/eventId';
-import { hasTrackedEvent, markEventTracked } from '@/lib/trackedEvents';
 
 interface ProductPageProps {
   params: { id: string };
@@ -82,6 +81,7 @@ interface PlacedOrder {
 const fallbackProductImage = '/placeholder-product.png';
 
 export default function ProductDetailsPage() {
+    const hasTracked = useRef(false);
     const { trackEvent } = useFacebookPixel();
     const params = useParams<{ id: string }>();
     const [product, setProduct] = useState<ProductRecord | null>(null);
@@ -159,17 +159,9 @@ export default function ProductDetailsPage() {
         void loadDeliveryCost();
     }, [params.id]);
 
-    // Track Product View with Deduplication - FIXED
+    // ✅ Track ViewContent - No sessionStorage check
     useEffect(() => {
-        if (!product) return;
-
-        const eventKey = `viewcontent_${product._id}`; // ✅ Unique key per product
-
-        // ✅ Check if already tracked globally
-        if (hasTrackedEvent(eventKey)) {
-            console.log('[Facebook Pixel] ViewContent already tracked for this product');
-            return;
-        }
+        if (!product || hasTracked.current) return;
 
         const trackProductView = async () => {
             try {
@@ -203,8 +195,7 @@ export default function ProductDetailsPage() {
                     }),
                 });
 
-                // ✅ Mark as tracked globally
-                markEventTracked(eventKey);
+                hasTracked.current = true;
                 console.log('[Facebook Pixel] ViewContent tracked:', eventId);
 
             } catch (error) {
