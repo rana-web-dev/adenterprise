@@ -37,7 +37,7 @@ export default function AdminLoginPage() {
                 throw new Error(data.error || 'Invalid admin credentials.');
             }
 
-            router.push('/admin/dashboard');
+            router.push('/dashboard');
         } catch (loginError) {
             setError(loginError instanceof Error ? loginError.message : 'Unable to log in at this time.');
         } finally {
