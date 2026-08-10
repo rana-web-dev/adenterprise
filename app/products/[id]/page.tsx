@@ -12,6 +12,7 @@ import { FiMapPin, FiPhone, FiShoppingBag, FiShoppingCart } from 'react-icons/fi
 import { FaFacebookF } from 'react-icons/fa6';
 import { useFacebookPixel } from '@/app/hooks/useFacebookPixel';
 import { generateEventId } from '@/lib/eventId';
+import Image from 'next/image';
 
 interface ProductPageProps {
   params: { id: string };
@@ -177,6 +178,10 @@ export default function ProductDetailsPage() {
                     category: product.category,
                 }, eventId);
 
+                // ✅ Get Facebook cookies from browser
+            const fbc = document.cookie.split('; ').find(row => row.startsWith('_fbc='))?.split('=')[1] || '';
+            const fbp = document.cookie.split('; ').find(row => row.startsWith('_fbp='))?.split('=')[1] || '';
+
                 // Track on server
                 await fetch('/api/fb-conversions', {
                     method: 'POST',
@@ -192,6 +197,8 @@ export default function ProductDetailsPage() {
                             category: product.category,
                         },
                         eventId: eventId,
+                        fbc: fbc,
+                        fbp: fbp,
                     }),
                 });
 
@@ -252,7 +259,7 @@ export default function ProductDetailsPage() {
         const minutes = Math.floor((diff % 3600000) / 60000);
         const seconds = Math.floor((diff % 60000) / 1000);
 
-        return `অফার শেষ হওয়ার আগে লুফে নিন, আর মাত্র ${days > 0 ? `${days}d ` : ''}${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')} বাকি।`;
+        return `আর মাত্র ${days > 0 ? `${days}d ` : ''}${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')} বাকি।`;
     })();
  
     const handleAdvanceDiscountToggle = (checked: boolean) => {
@@ -654,14 +661,16 @@ export default function ProductDetailsPage() {
     return (
         <>
             {offerCountdown ? (
-                <div className="text-center text-xl font-semibold text-white bg-green-700 py-3 px-4">
+                <div className="text-center text-medium sm:text-xl font-semibold text-white bg-green-700 py-3 px-4">
                     {offerCountdown}
                 </div>
             ) : null}
             <div className="min-h-screen bg-slate-50 text-slate-900">
-                <div className="bg-slate-900 text-white w-full flex flex-col items-center justify-center text-lg font-semibold p-4">
-                    <h2 className="text-2xl sm:text-4xl"><Link href="/">✨AS Enterprise✨</Link></h2>
-                    <p className="text-sm">বাণিজ্যে নির্ভরতা, গুণগত মানের প্রতিশ্রুতি</p>
+                <div className="bg-[#ededed] w-full flex flex-col items-center justify-center text-lg font-semibold p-4">
+                    <Link href="/" className="flex items-center justify-center">
+                    <Image src="/logo.webp" alt="Logo" className=" inline-block mr-2 object-cover" width={50} height={50} />
+                    <h2 className="uppercase text-4xl font-black">Enterprise</h2>
+                    </Link>
                 </div>
                 <div className="mx-auto max-w-7xl px-2 py-4 sm:px-6 md:py-8 lg:px-8">
                     <div className="flex flex-col gap-6 items-start">
@@ -671,7 +680,7 @@ export default function ProductDetailsPage() {
                                 src={selectedImage || fallbackProductImage}
                                 alt={product.name}
                                 loading="lazy"
-                                className="w-full rounded-2xl object-cover h-56 sm:h-72 md:h-[420px]"
+                                className="w-full rounded-2xl object-cover h-80 sm:h-72 md:h-[420px]"
                             />
                             <div className="mt-4 flex gap-3 overflow-x-auto pb-1">
                                 {galleryImages.map((image, idx) => (

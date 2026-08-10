@@ -197,7 +197,7 @@ export default function Header() {
                     )}
                 </div>
                 <div className="flex items-center space-x-2">
-                    <Link href="/login">
+                    <Link href="/my-account">
                         <FaRegUser size={20}/>
                     </Link>
                     <button onClick={() => setIsDrawerOpen(true)} aria-label="Open cart" className="relative">

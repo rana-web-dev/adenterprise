@@ -11,13 +11,38 @@ interface FacebookEventPayload {
     firstName?: string;
     lastName?: string;
   };
+  fbc?: string;
+  fbp?: string;
+}
+
+// ✅ ADD THIS HELPER FUNCTION
+function getFacebookCookies(request: NextRequest): { fbc: string; fbp: string } {
+  const cookieHeader = request.headers.get('cookie') || '';
+  
+  const getCookie = (name: string): string => {
+    const match = cookieHeader.match(new RegExp(name + '=([^;]+)'));
+    return match ? decodeURIComponent(match[1]) : '';
+  };
+  
+  return {
+    fbc: getCookie('_fbc'),
+    fbp: getCookie('_fbp'),
+  };
 }
 
 export async function POST(request: NextRequest) {
   try {
     // Parse the request body
     const body: FacebookEventPayload = await request.json();
-    const { eventName, eventData, eventId, userData } = body;
+    const { eventName, eventData, eventId, userData, fbc: bodyFbc, fbp: bodyFbp } = body;
+
+    // ✅ Get Facebook cookies from request
+    const { fbc: cookieFbc, fbp: cookieFbp } = getFacebookCookies(request);
+
+    // ✅ Use fbc/fbp from body or cookies
+    const fbc = bodyFbc || cookieFbc;
+    const fbp = bodyFbp || cookieFbp;
+    
 
     // Validate required fields
     if (!eventName || !eventData || !eventId) {
@@ -55,6 +80,13 @@ export async function POST(request: NextRequest) {
       client_ip_address: clientIp,
       client_user_agent: userAgent,
     };
+
+    if (fbc) {
+      facebookUserData.fbc = fbc;
+    }
+    if (fbp) {
+      facebookUserData.fbp = fbp;
+    }
 
     // Add customer data if available (for better deduplication)
     if (userData) {
@@ -94,6 +126,15 @@ export async function POST(request: NextRequest) {
         },
       ],
     };
+
+     console.log('[Conversions API] Sending event:', {
+      eventName,
+      eventId,
+      pixelId,
+      actionSource: 'website',
+      hasFbc: !!fbc,   // ✅ Shows if fbc was sent
+      hasFbp: !!fbp,   // ✅ Shows if fbp was sent
+    });
 
     // Log the payload for debugging (remove in production)
     console.log('[Conversions API] Sending event:', {
