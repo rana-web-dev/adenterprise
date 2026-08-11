@@ -1590,9 +1590,10 @@ export default function DashboardPage() {
                                     <div className="space-y-4 lg:max-w-[60%] customer-details">
                                         <div>
                                             <p className="customer text-sm font-semibold text-slate-700">Customer</p>
-                                            <p className="text-base text-slate-900">{invoiceOrder.customer?.fullName}</p>
-                                            <p className="text-sm text-slate-500">{invoiceOrder.customer?.phone}</p>
-                                            <p className="text-sm text-slate-500">{invoiceOrder.customer?.address}</p>
+                                            <p className="text-base text-slate-500">Name: {invoiceOrder.customer?.fullName}</p>
+                                            <p className="text-sm text-slate-500">Phone: {invoiceOrder.customer?.phone}</p>
+                                            <p className="text-sm text-slate-500">Email: {invoiceOrder.customer?.email}</p>
+                                            <p className="text-sm text-slate-500">Address: {invoiceOrder.customer?.address}</p>
                                             <p className="location pt-2 text-sm font-semibold text-slate-700">Location</p>
                                             <p className="text-sm text-slate-500">Division: {invoiceOrder.customer?.division?.name ?? invoiceOrder.customer?.division?.bn_name ?? 'N/A'}</p>
                                             <p className="text-sm text-slate-500">District: {invoiceOrder.customer?.district?.name ?? invoiceOrder.customer?.district?.bn_name ?? 'N/A'}</p>

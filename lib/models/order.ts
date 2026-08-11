@@ -19,6 +19,7 @@ export interface IOrder extends Document {
   customer: {
     fullName: string;
     phone: string;
+    email: string;
     address: string;
     division?: ILocationInfo;
     district?: ILocationInfo;
@@ -58,6 +59,7 @@ const orderSchema = new Schema<IOrder>(
     customer: {
       fullName: { type: String, required: true, trim: true },
       phone: { type: String, required: true, trim: true },
+      email: {type: String, required: false, trim: true },
       address: { type: String, required: true },
       division: {
         id: { type: String, trim: true },

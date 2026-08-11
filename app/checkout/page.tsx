@@ -25,9 +25,10 @@ export default function CheckoutPage() {
     const [selectedDistrict, setSelectedDistrict] = useState('');
     const [selectedUpazila, setSelectedUpazila] = useState('');
 
-    // Checkout form state (only Full Name, Phone, Address are required)
+    // Checkout form state
     const [fullName, setFullName] = useState('');
     const [phone, setPhone] = useState('');
+    const [email, setEmail] = useState('');
     const [address, setAddress] = useState('');
     const [paymentMethod, setPaymentMethod] = useState('Cash on Delivery');
     const [paymentNumber, setPaymentNumber] = useState('');
@@ -202,6 +203,7 @@ export default function CheckoutPage() {
             customer: {
                 fullName: fullName.trim(),
                 phone: phone.trim(),
+                email: email.trim(),
                 address: address.trim(),
                 ...(division && { division: { id: division.id, name: division.name, bn_name: division.bn_name } }),
                 ...(district && { district: { id: district.id, name: district.name, bn_name: district.bn_name } }),
@@ -241,6 +243,7 @@ export default function CheckoutPage() {
             // Reset form
             setFullName('');
             setPhone('');
+            setEmail('');
             setAddress('');
             setPaymentMethod('Cash on Delivery');
             setPaymentNumber('');
@@ -463,6 +466,8 @@ export default function CheckoutPage() {
                                             <p className="customer text-sm font-semibold text-slate-700">Customer</p>
                                             <p className="text-base text-slate-500">Name: {placedOrder.customer?.fullName}</p>
                                             <p className="text-sm text-slate-500">Phone: {placedOrder.customer?.phone}</p>
+                                            <p className="text-sm text-slate-500">Email: {placedOrder.customer?.email}</p>
+                                            <p className="text-sm text-slate-500">Address: {placedOrder.customer?.address}</p>
                                             <p className="location mt-2 text-sm font-semibold text-slate-700">Location</p>
                                             <p className="text-sm text-slate-500">Division: {placedOrder.customer?.division?.name ?? placedOrder.customer?.division?.bn_name ?? 'N/A'}</p>
                                             <p className="text-sm text-slate-500">District: {placedOrder.customer?.district?.name ?? placedOrder.customer?.district?.bn_name ?? 'N/A'}</p>
@@ -584,6 +589,19 @@ export default function CheckoutPage() {
                                 </label>
                                 {/* Hide number input spin buttons */}
                                 <style>{`input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; } input[type=number] { -moz-appearance: textfield; }`}</style>
+
+                                <div className="md:col-span-3">
+                                    <label className="mb-2 block text-sm font-medium text-slate-700">
+                                        Email
+                                    </label>
+                                    <input
+                                        type="email"
+                                        value={email}
+                                        onChange={(event) => setEmail(event.target.value)}
+                                        placeholder="your@email.com"
+                                        className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-200"
+                                    />
+                                </div>
 
                                 <div className="grid gap-4 md:grid-cols-3 md:col-span-2">
                                     <label className="text-sm text-slate-700">

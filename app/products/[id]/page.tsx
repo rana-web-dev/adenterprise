@@ -58,6 +58,7 @@ interface PlacedOrder {
     customer: {
         fullName: string;
         phone: string;
+        email: string,
         address: string;
         division?: OrderAddress;
         district?: OrderAddress;
@@ -107,6 +108,7 @@ export default function ProductDetailsPage() {
     const [customerName, setCustomerName] = useState('');
     const [now, setNow] = useState(() => Date.now());
     const [customerPhone, setCustomerPhone] = useState('');
+    const [customerEmail, setCustomerEmail] = useState('');
     const [customerAddress, setCustomerAddress] = useState('');
     const [paymentNumber, setPaymentNumber] = useState('');
     const [transactionId, setTransactionId] = useState('');
@@ -353,6 +355,7 @@ export default function ProductDetailsPage() {
             customer: {
                 fullName: customerName.trim(),
                 phone: customerPhone.trim(),
+                email: customerEmail.trim(),
                 address: customerAddress.trim(),
                 division: division ? { id: division.id, name: division.name, bn_name: division.bn_name } : undefined,
                 district: district ? { id: district.id, name: district.name, bn_name: district.bn_name } : undefined,
@@ -419,6 +422,10 @@ export default function ProductDetailsPage() {
             console.error('Failed to track Purchase on browser:', error);
         }
 
+        // ✅ Get Facebook cookies from browser
+        const fbc = document.cookie.split('; ').find(row => row.startsWith('_fbc='))?.split('=')[1] || '';
+        const fbp = document.cookie.split('; ').find(row => row.startsWith('_fbp='))?.split('=')[1] || '';
+
         // ✅ Server event (for deduplication)
         try {
             await fetch('/api/fb-conversions', {
@@ -441,6 +448,14 @@ export default function ProductDetailsPage() {
                         payment_method: paymentMethod,
                     },
                     eventId: purchaseEventId,
+                    fbc: fbc,
+                    fbp: fbp, 
+                    userData: {
+                        email: customerEmail,
+                        phone: customerPhone,
+                        firstName: customerName.split(' ')[0],
+                        lastName: customerName.split(' ').slice(1).join(' '),
+                    },
                 }),
             });
             console.log('[Facebook Pixel] Purchase server event sent');
@@ -799,6 +814,7 @@ export default function ProductDetailsPage() {
                                                     <p className="customer text-sm font-semibold text-slate-700">Customer</p>
                                                     <p className="text-base text-slate-500">Name: {placedOrder.customer?.fullName}</p>
                                                     <p className="text-sm text-slate-500">Phone: {placedOrder.customer?.phone}</p>
+                                                    <p className="text-sm text-slate-500">Email: {placedOrder.customer?.email}</p>
                                                     <p className="location mt-2 text-sm font-semibold text-slate-700">Location</p>
                                                     <p className="text-sm text-slate-500">Division: {placedOrder.customer?.division?.bn_name ?? placedOrder.customer?.division?.name ?? 'N/A'}</p>
                                                     <p className="text-sm text-slate-500">District: {placedOrder.customer?.district?.bn_name ?? placedOrder.customer?.district?.name ?? 'N/A'}</p>
@@ -944,6 +960,19 @@ export default function ProductDetailsPage() {
                                                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                                             />
                                         </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="mb-2 block text-sm font-medium text-slate-700">
+                                            ইমেইল
+                                        </label>
+                                        <input
+                                            type="email"
+                                            value={customerEmail}
+                                            onChange={(event) => setCustomerEmail(event.target.value)}
+                                            placeholder="your@email.com"
+                                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                                        />
                                     </div>
 
                                     <div>
