@@ -29,6 +29,127 @@
     margin-bottom: 0.5rem;
 }
 
+
+/* Single Product Page Gift Icon Blinking */
+.sp-offer {
+    background: linear-gradient(
+        120deg,
+        #203768,
+        #07555e,
+        #1a3d64,
+        #46266b,
+        #0b6c99,
+        #19397e
+    );
+
+    background-size: 300% 300%;
+    animation: movingGradient 4s ease infinite;
+}
+
+@keyframes movingGradient {
+    0% {
+        background-position: 0% 50%;
+    }
+
+    50% {
+        background-position: 100% 50%;
+    }
+
+    100% {
+        background-position: 0% 50%;
+    }
+}
+
+.sp-offer span {
+    display: inline-block;
+    animation: giftPulse 1s ease-in-out infinite;
+}
+
+@keyframes giftPulse {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.15);
+    }
+}
+
+.advance-discount-card {
+    background: linear-gradient(
+        120deg,
+        #c7ff93,
+        #8ec8cf,
+        #fde68a,
+        #caadff,
+        #fef3c7,
+        #fffbeb
+    );
+
+    background-size: 300% 300%;
+    animation: movingGradient 4s ease infinite;
+}
+
+@keyframes movingGradient {
+    0% {
+        background-position: 0% 50%;
+    }
+
+    50% {
+        background-position: 100% 50%;
+    }
+
+    100% {
+        background-position: 0% 50%;
+    }
+}
+
+.sp-order-btn {
+    background: linear-gradient(
+        120deg,
+        #203768,
+        #07555e,
+        #1a3d64,
+        #46266b,
+        #0b6c99,
+        #19397e
+    );
+
+    background-size: 300% 300%;
+    animation: movingGradient 4s ease infinite;
+}
+
+@keyframes movingGradient {
+    0% {
+        background-position: 0% 50%;
+    }
+
+    50% {
+        background-position: 100% 50%;
+    }
+
+    100% {
+        background-position: 0% 50%;
+    }
+}
+
+.sp-gift {
+    display: inline-block;
+    animation: giftPulse 1s ease-in-out infinite;
+}
+
+@keyframes giftPulse {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.15);
+    }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

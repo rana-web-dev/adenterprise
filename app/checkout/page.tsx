@@ -88,12 +88,47 @@ export default function CheckoutPage() {
         [divisions, selectedDivision]
     );
 
+    const selectedUpazilaInfo = useMemo(
+        () => upazilas.find((upazila) => upazila.id === selectedUpazila),
+        [upazilas, selectedUpazila]
+    );
+
+    const outsideDhakaUpazilaNames = useMemo(
+        () => new Set([
+            'আশুলিয়া',
+            'ধামরাই',
+            'দোহার',
+            'হেমায়েতপুর',
+            'কেরানীগঞ্জ মডেল',
+            'নবাবগঞ্জ',
+            'সাভার',
+            'সাভার মডেল',
+            'দক্ষিণ কেরানীগঞ্জ',
+        ].map((name) => name.toLowerCase())),
+        []
+    );
+
+    const isOutsideDhakaUpazila = useMemo(() => {
+        const upazilaName = selectedUpazilaInfo?.bn_name || selectedUpazilaInfo?.name || '';
+        if (!upazilaName) {
+            return false;
+        }
+
+        const normalizedName = upazilaName.trim().toLowerCase();
+        return Array.from(outsideDhakaUpazilaNames).some((name) =>
+            normalizedName === name || normalizedName.includes(name) || name.includes(normalizedName)
+        );
+    }, [outsideDhakaUpazilaNames, selectedUpazilaInfo]);
+
     const selectedDeliveryCost = useMemo(() => {
-        // Default to inside_dhaka when no division selected
+        if (isOutsideDhakaUpazila) {
+            return deliveryCostOutsideDhaka;
+        }
+
         if (!selectedDivisionInfo) return deliveryCostInsideDhaka;
         const isDhaka = selectedDivisionInfo.name === 'Dhaka' || selectedDivisionInfo.bn_name === 'ঢাকা';
         return isDhaka ? deliveryCostInsideDhaka : deliveryCostOutsideDhaka;
-    }, [selectedDivisionInfo, deliveryCostInsideDhaka, deliveryCostOutsideDhaka]);
+    }, [isOutsideDhakaUpazila, selectedDivisionInfo, deliveryCostInsideDhaka, deliveryCostOutsideDhaka]);
 
     const paymentChargeLabel = paymentMethod === 'bKash' ? 'bKash Charge' : paymentMethod === 'Nagad' ? 'Nagad Charge' : '';
 

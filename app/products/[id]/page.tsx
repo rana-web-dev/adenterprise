@@ -13,6 +13,7 @@ import { FaFacebookF } from 'react-icons/fa6';
 import { useFacebookPixel } from '@/app/hooks/useFacebookPixel';
 import { generateEventId } from '@/lib/eventId';
 import Image from 'next/image';
+import { LiaTelegram } from 'react-icons/lia';
 
 interface ProductPageProps {
   params: { id: string };
@@ -228,19 +229,54 @@ export default function ProductDetailsPage() {
         () => divisions.find((division) => division.id === selectedDivision),
         [divisions, selectedDivision]
     );
+    const selectedUpazilaInfo = useMemo(
+        () => upazilas.find((upazila) => upazila.id === selectedUpazila),
+        [upazilas, selectedUpazila]
+    );
+
+    const outsideDhakaUpazilaNames = useMemo(
+        () => new Set([
+            'আশুলিয়া',
+            'ধামরাই',
+            'দোহার',
+            'হেমায়েতপুর',
+            'কেরানীগঞ্জ মডেল',
+            'নবাবগঞ্জ',
+            'সাভার',
+            'সাভার মডেল',
+            'দক্ষিণ কেরানীগঞ্জ',
+        ].map((name) => name.toLowerCase())),
+        []
+    );
+
+    const isOutsideDhakaUpazila = useMemo(() => {
+        const upazilaName = selectedUpazilaInfo?.bn_name || selectedUpazilaInfo?.name || '';
+        if (!upazilaName) {
+            return false;
+        }
+
+        const normalizedName = upazilaName.trim().toLowerCase();
+        return Array.from(outsideDhakaUpazilaNames).some((name) =>
+            normalizedName === name || normalizedName.includes(name) || name.includes(normalizedName)
+        );
+    }, [outsideDhakaUpazilaNames, selectedUpazilaInfo]);
 
     const regularPrice = product?.regularPrice ?? 0;
     const unitPrice = product?.salePrice ?? 0;
     const subtotal = unitPrice * orderQty;
 
     const deliveryCharge = useMemo(() => {
+        if (isOutsideDhakaUpazila) {
+            return deliveryCostOutsideDhaka;
+        }
+
         if (selectedDivisionInfo) {
             const isDhaka = selectedDivisionInfo.name === 'Dhaka' || selectedDivisionInfo.bn_name === 'ঢাকা';
             return isDhaka ? deliveryCostInsideDhaka : deliveryCostOutsideDhaka;
         }
 
         return deliveryZone === 'inside_dhaka' ? deliveryCostInsideDhaka : deliveryCostOutsideDhaka;
-    }, [deliveryCostInsideDhaka, deliveryCostOutsideDhaka, deliveryZone, selectedDivisionInfo]);
+    }, [deliveryCostInsideDhaka, deliveryCostOutsideDhaka, deliveryZone, isOutsideDhakaUpazila, selectedDivisionInfo]);
     const paymentCharge = paymentMethod === 'cash' ? 0 : Number((subtotal * 0.015).toFixed(2));
     const advanceDiscountAmount = advanceDiscount && subtotal >= 100 ? 50 : 0;
     const total = subtotal + deliveryCharge + paymentCharge - advanceDiscountAmount;
@@ -676,8 +712,8 @@ export default function ProductDetailsPage() {
     return (
         <>
             {offerCountdown ? (
-                <div className="text-center text-medium sm:text-xl font-semibold text-white bg-green-700 py-3 px-4">
-                    {offerCountdown}
+                <div className="sp-offer text-center text-base sm:text-xl font-semibold text-white bg-green-700 py-3 px-4">
+                    <span>{offerCountdown}</span>
                 </div>
             ) : null}
             <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -790,8 +826,8 @@ export default function ProductDetailsPage() {
                                 ) : null}
                             </div>
                         </div>
-                        <div id="sp-orderform" className="w-full rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm">
-                            <h2 className="text-center text-xl font-semibold text-slate-900 sm:text-2xl">
+                        <div id="sp-orderform" className="sp-form-bg w-full rounded-3xl border border-slate-200 bg-[#4180a3] p-4 py-8 sm:py-10 sm:p-6 shadow-sm">
+                            <h2 className="text-center text-2xl font-semibold text-white sm:text-2xl">
                                 {orderPlaced && placedOrder ? 'Invoice' : '🛒 দ্রুত অর্ডার ফর্ম'}
                             </h2>
 
@@ -896,24 +932,24 @@ export default function ProductDetailsPage() {
                                         <p className="text-xs uppercase tracking-[0.2em] text-amber-700">প্রতি পিস</p>
                                         <p className="mt-2 text-4xl font-bold text-amber-700">{unitPrice === 0 ? `৳ ${regularPrice}` : `৳ ${unitPrice}`} <del className="text-lg">{unitPrice === 0 ? "" : `৳ ${regularPrice}`}</del></p>
                                     </div>
-                                    <label className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-left text-sm text-slate-700">
+                                    <label className="advance-discount-card flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-left text-sm text-slate-700">
                                         <input
                                             type="checkbox"
                                             checked={advanceDiscount}
                                             onChange={(event) => handleAdvanceDiscountToggle(event.target.checked)}
-                                            className="mt-1 h-4 w-4 accent-amber-600"
+                                            className="mt-1 h-5 w-5 accent-amber-600 absolute"
                                         />
                                         <span>
-                                            <span className="block font-semibold text-amber-800">🎁 ১০০ টাকা অগ্রিম জমা দিন, পাবেন ৫০ টাকা ছাড়!</span>
-                                            <span className="mt-1 block text-xs text-amber-700">
+                                            <span className="block text-amber-800"><span className="sp-gift text-2xl ml-8">🎁</span> <span className="text-xl font-extrabold text-red-700">১০০ টাকা অগ্রিম জমা দিন, পাবেন ৫০ টাকা ছাড়!</span></span>
+                                            <span className="mt-1 block text-base text-amber-700">
                                                 ⚡ অফার: অগ্রিম ১০০ টাকা জমা দিলে মোট বিল থেকে ৫০ টাকা ডিসকাউন্ট পাবেন।
                                                 <br />
-                                                <span className="text-[11px]">(বাকি টাকা ডেলিভারির সময় পরিশোধ করতে পারবেন)</span>
+                                                <span className="text-base">(বাকি টাকা ডেলিভারির সময় পরিশোধ করতে পারবেন)</span>
                                             </span>
                                         </span>
                                     </label>
                                     <div>
-                                        <label className="mb-2 block text-sm font-medium text-slate-700">পরিমাণ</label>
+                                        <label className="mb-2 block text-base font-medium text-white">পরিমাণ</label>
                                         <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2">
                                             <button
                                                 type="button"
@@ -922,7 +958,7 @@ export default function ProductDetailsPage() {
                                             >
                                                 −
                                             </button>
-                                            <span className="text-lg font-semibold text-slate-900">{orderQty} pcs</span>
+                                            <span className="font-semibold text-slate-900"><span className="text-2xl">{orderQty}</span> <span className="text-lg">পিস</span></span>
                                             <button
                                                 type="button"
                                                 onClick={() => setOrderQty((currentQty) => currentQty + 1)}
@@ -935,19 +971,19 @@ export default function ProductDetailsPage() {
 
                                     <div className="grid gap-4 sm:grid-cols-2">
                                         <div>
-                                            <label className="mb-2 block text-sm font-medium text-slate-700">আপনার নাম</label>
+                                            <label className="mb-2 block text-base font-medium text-white">আপনার নাম</label>
                                             <input
                                                 type="text"
                                                 value={customerName}
                                                 onChange={(event) => setCustomerName(event.target.value)}
                                                 required
                                                 placeholder="আপনার পূর্ণ নাম"
-                                                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                                                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                                             />
                                         </div>
 
                                         <div>
-                                            <label className="mb-2 block text-sm font-medium text-slate-700">মোবাইল</label>
+                                            <label className="mb-2 block text-sm font-medium text-white">মোবাইল</label>
                                             <input
                                                 type="tel"
                                                 inputMode="numeric"
@@ -957,26 +993,26 @@ export default function ProductDetailsPage() {
                                                 onChange={(event) => setCustomerPhone(sanitizeBangladeshPhone(event.target.value))}
                                                 required
                                                 placeholder="01XXXXXXXXX"
-                                                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                                                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                                             />
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="mb-2 block text-sm font-medium text-slate-700">
-                                            ইমেইল
+                                        <label className="mb-2 block text-base font-medium text-white">
+                                            ইমেইল (ঐচ্ছিক)
                                         </label>
                                         <input
                                             type="email"
                                             value={customerEmail}
                                             onChange={(event) => setCustomerEmail(event.target.value)}
                                             placeholder="your@email.com"
-                                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="mb-2 block text-sm font-medium text-slate-700">ডেলিভারি ঠিকানা</label>
+                                        <label className="mb-2 block text-base font-medium text-white">ডেলিভারি ঠিকানা</label>
                                         <div className="grid gap-3 sm:grid-cols-3">
                                             <select
                                                 value={selectedDivision}
@@ -986,9 +1022,9 @@ export default function ProductDetailsPage() {
                                                     setSelectedUpazila('');
                                                 }}
                                                 required
-                                                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                                                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                                             >
-                                                <option value="">বিভাগ</option>
+                                                <option value="">বিভাগ নির্বাচন</option>
                                                 {divisions.map((division) => (
                                                     <option key={division.id} value={division.id}>
                                                         {division.bn_name || division.name}
@@ -1004,9 +1040,9 @@ export default function ProductDetailsPage() {
                                                 }}
                                                     required
                                                     disabled={!selectedDivision}
-                                                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100"
+                                                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100"
                                             >
-                                                <option value="">জেলা</option>
+                                                <option value="">জেলা নির্বাচন</option>
                                                 {districts.map((district) => (
                                                     <option key={district.id} value={district.id}>
                                                         {district.bn_name || district.name}
@@ -1019,9 +1055,9 @@ export default function ProductDetailsPage() {
                                                 onChange={(event) => setSelectedUpazila(event.target.value)}
                                                 required
                                                 disabled={!selectedDistrict}
-                                                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100"
+                                                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100"
                                             >
-                                                <option value="">থানা</option>
+                                                <option value="">থানা নির্বাচন</option>
                                                 {upazilas.map((upazila) => (
                                                     <option key={upazila.id} value={upazila.id}>
                                                         {upazila.bn_name || upazila.name}
@@ -1036,12 +1072,12 @@ export default function ProductDetailsPage() {
                                             required
                                             placeholder="বাড়ির ঠিকানা / রাস্তার নাম / বিস্তারিত"
                                             rows={3}
-                                            className="mt-3 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                                            className="mt-3 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="mb-2 block text-sm font-medium text-slate-700">পেমেন্ট পদ্ধতি</label>
+                                        <label className="mb-2 block text-base font-medium text-white">পেমেন্ট পদ্ধতি</label>
                                         <div className="grid gap-3 sm:grid-cols-3">
                                             {[
                                                 { key: 'cash', label: 'ক্যাশ অন ডেলিভারি' },
@@ -1060,7 +1096,7 @@ export default function ProductDetailsPage() {
                                                             }
                                                             setPaymentMethod(method.key as 'cash' | 'bKash' | 'nagad');
                                                         }}
-                                                        className={`rounded-xl border px-3 py-3 text-sm font-medium transition ${paymentMethod === method.key ? 'border-emerald-600 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-700'} ${isDisabled ? 'cursor-not-allowed opacity-45' : ''}`}
+                                                        className={`rounded-xl border px-3 py-3 text-base font-medium transition ${paymentMethod === method.key ? 'border-emerald-600 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-700'} ${isDisabled ? 'cursor-not-allowed opacity-45' : ''}`}
                                                     >
                                                         {method.label}
                                                     </button>
@@ -1071,12 +1107,12 @@ export default function ProductDetailsPage() {
                                     {paymentMethod !== 'cash' && (
                                         <>
                                             <div>
-                                                <div className="mb-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                                                <div className="mb-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-base text-amber-800">
                                                     {paymentMethod === 'bKash'
                                                         ? 'এই বিকাশ নাম্বারে সেন্ড মানি করুন: 01909261518'
                                                         : 'এই নগদ নাম্বারে সেন্ড মানি করুন: 01922503689'}
                                                 </div>
-                                                <label className="mb-2 block text-sm font-medium text-slate-700">
+                                                <label className="mb-2 block text-base font-medium text-white">
                                                     {paymentMethod === 'bKash' ? 'আপনার বিকাশ নাম্বার দিন' : 'আপনার নগদ নাম্বার দিন'}
                                                 </label>
                                                 <input
@@ -1088,19 +1124,19 @@ export default function ProductDetailsPage() {
                                                     onChange={(event) => setPaymentNumber(sanitizeBangladeshPhone(event.target.value))}
                                                     required
                                                     placeholder={paymentMethod === 'bKash' ? '01XXXXXXXXX' : '01XXXXXXXXX'}
-                                                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                                                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                                                 />
                                             </div>
 
                                             <div>
-                                                <label className="mb-2 block text-sm font-medium text-slate-700">ট্রানজেকশন আইডি</label>
+                                                <label className="mb-2 block text-base font-medium text-white">ট্রানজেকশন আইডি</label>
                                                 <input
                                                     type="text"
                                                     value={transactionId}
                                                     onChange={(event) => setTransactionId(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, paymentMethod === 'bKash' ? 10 : 8))}
                                                     required
                                                     placeholder={paymentMethod === 'bKash' ? 'bKash Txn ID' : 'Nagad Txn ID'}
-                                                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                                                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                                                 />
                                             </div>
                                         </>
@@ -1108,7 +1144,7 @@ export default function ProductDetailsPage() {
 
                                     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                                         <h3 className="text-base font-semibold text-slate-900">অর্ডার সামারি</h3>
-                                        <div className="mt-3 space-y-2 text-sm text-slate-700">
+                                        <div className="mt-3 space-y-2 text-base text-slate-700">
                                             <div className="flex items-center justify-between">
                                                 <span>পণ্যের মূল্য</span>
                                                 <span>৳ {subtotal}</span>
@@ -1138,9 +1174,9 @@ export default function ProductDetailsPage() {
 
                                     <button
                                         type="submit"
-                                        className="w-full rounded-2xl bg-blue-800 px-4 py-3 text-base font-semibold text-white transition hover:bg-blue-700"
+                                        className="sp-order-btn w-full flex justify-center items-center gap-2 rounded-2xl bg-blue-800 px-4 py-4 text-base font-semibold text-white transition hover:bg-blue-700"
                                     >
-                                         কনফার্ম অর্ডার
+                                        <span className="sp-gift text-2xl"><LiaTelegram /></span> কনফার্ম অর্ডার
                                     </button>
                                 </form>
                             )}
@@ -1202,7 +1238,7 @@ export default function ProductDetailsPage() {
 
       {/* Copyright */}
       <div className="py-7 text-center text-sm text-slate-500">
-        © ২০২৬ Amber B2B Store – বিশ্বস্ত পণ্য ও দ্রুত ডেলিভারি
+        © ২০২৬ AS Enterprise – বিশ্বস্ত পণ্য ও দ্রুত ডেলিভারি
       </div>
     </div>
         </>
