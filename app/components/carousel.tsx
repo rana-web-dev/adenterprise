@@ -40,7 +40,7 @@ export const ImageCarousel: React.FC<ImageCarouselProps> = ({
         <div className="embla__container flex">
           {slides.map((slide) => (
             <div key={slide.id} className="embla__slide flex-[0_0_100%] min-w-0 w-full">
-              <div className="relative h-64">
+              <div className="relative h-34 sm:h-120">
                 <Image 
                   src={slide.imageUrl} 
                   alt={slide.alt}
@@ -63,13 +63,13 @@ export const ImageCarousel: React.FC<ImageCarouselProps> = ({
       {/* Navigation Buttons */}
       <button 
         onClick={scrollPrev} 
-        className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white p-2 rounded-full shadow-lg"
+        className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white w-8 h-8 rounded-full shadow-lg"
       >
         ←
       </button>
       <button 
         onClick={scrollNext} 
-        className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white p-2 rounded-full shadow-lg"
+        className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white w-8 h-8 rounded-full shadow-lg"
       >
         →
       </button>

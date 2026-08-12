@@ -103,7 +103,6 @@ export default function Header() {
     const pathItems = [
         { path: "/", label: "Home" },
         { path: "/products", label: "Products" },
-        { path: "/about", label: "About" },
         { path: "/contact", label: "Contact" }
     ]
 

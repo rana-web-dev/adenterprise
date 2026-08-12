@@ -5,21 +5,13 @@ import { ImageCarousel } from './components/carousel';
 const slides = [
   {
     id: 1,
-    imageUrl: '/images/slide1.svg',
-    alt: 'Slide 1',
-    title: 'Welcome to our store',
+    imageUrl: 'https://as-enterprise-images-videos.s3.us-east-1.amazonaws.com/static-images/turbo-portable-fan-desktop.webp',
+    alt: 'Turbo Portable Fan',
   },
   {
     id: 2,
-    imageUrl: '/images/slide2.svg',
-    alt: 'Slide 2',
-    title: 'Summer Sale',
-  },
-  {
-    id: 3,
-    imageUrl: '/images/slide3.svg',
-    alt: 'Slide 3',
-    title: 'New Arrivals',
+    imageUrl: 'https://as-enterprise-images-videos.s3.us-east-1.amazonaws.com/static-images/solar+light.webp',
+    alt: 'Solar Light',
   },
 ];
 
