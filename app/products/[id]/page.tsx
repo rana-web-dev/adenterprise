@@ -229,6 +229,10 @@ export default function ProductDetailsPage() {
         () => divisions.find((division) => division.id === selectedDivision),
         [divisions, selectedDivision]
     );
+    const selectedDistrictInfo = useMemo(
+        () => districts.find((district) => district.id === selectedDistrict),
+        [districts, selectedDistrict]
+    );
     const selectedUpazilaInfo = useMemo(
         () => upazilas.find((upazila) => upazila.id === selectedUpazila),
         [upazilas, selectedUpazila]
@@ -270,13 +274,18 @@ export default function ProductDetailsPage() {
             return deliveryCostOutsideDhaka;
         }
 
+        if (selectedDistrictInfo) {
+            const isDhakaDistrict = selectedDistrictInfo.name === 'Dhaka' || selectedDistrictInfo.bn_name === 'ঢাকা';
+            return isDhakaDistrict ? deliveryCostInsideDhaka : deliveryCostOutsideDhaka;
+        }
+
         if (selectedDivisionInfo) {
-            const isDhaka = selectedDivisionInfo.name === 'Dhaka' || selectedDivisionInfo.bn_name === 'ঢাকা';
-            return isDhaka ? deliveryCostInsideDhaka : deliveryCostOutsideDhaka;
+            const isDhakaDivision = selectedDivisionInfo.name === 'Dhaka' || selectedDivisionInfo.bn_name === 'ঢাকা';
+            return isDhakaDivision ? deliveryCostInsideDhaka : deliveryCostOutsideDhaka;
         }
 
         return deliveryZone === 'inside_dhaka' ? deliveryCostInsideDhaka : deliveryCostOutsideDhaka;
-    }, [deliveryCostInsideDhaka, deliveryCostOutsideDhaka, deliveryZone, isOutsideDhakaUpazila, selectedDivisionInfo]);
+    }, [deliveryCostInsideDhaka, deliveryCostOutsideDhaka, deliveryZone, isOutsideDhakaUpazila, selectedDivisionInfo, selectedDistrictInfo]);
     const paymentCharge = paymentMethod === 'cash' ? 0 : Number((subtotal * 0.015).toFixed(2));
     const advanceDiscountAmount = advanceDiscount && subtotal >= 100 ? 50 : 0;
     const total = subtotal + deliveryCharge + paymentCharge - advanceDiscountAmount;

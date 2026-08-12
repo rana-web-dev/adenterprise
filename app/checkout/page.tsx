@@ -88,6 +88,11 @@ export default function CheckoutPage() {
         [divisions, selectedDivision]
     );
 
+    const selectedDistrictInfo = useMemo(
+        () => districts.find((district) => district.id === selectedDistrict),
+        [districts, selectedDistrict]
+    );
+
     const selectedUpazilaInfo = useMemo(
         () => upazilas.find((upazila) => upazila.id === selectedUpazila),
         [upazilas, selectedUpazila]
@@ -125,10 +130,18 @@ export default function CheckoutPage() {
             return deliveryCostOutsideDhaka;
         }
 
-        if (!selectedDivisionInfo) return deliveryCostInsideDhaka;
-        const isDhaka = selectedDivisionInfo.name === 'Dhaka' || selectedDivisionInfo.bn_name === 'ঢাকা';
-        return isDhaka ? deliveryCostInsideDhaka : deliveryCostOutsideDhaka;
-    }, [isOutsideDhakaUpazila, selectedDivisionInfo, deliveryCostInsideDhaka, deliveryCostOutsideDhaka]);
+        if (selectedDistrictInfo) {
+            const isDhakaDistrict = selectedDistrictInfo.name === 'Dhaka' || selectedDistrictInfo.bn_name === 'ঢাকা';
+            return isDhakaDistrict ? deliveryCostInsideDhaka : deliveryCostOutsideDhaka;
+        }
+
+        if (selectedDivisionInfo) {
+            const isDhakaDivision = selectedDivisionInfo.name === 'Dhaka' || selectedDivisionInfo.bn_name === 'ঢাকা';
+            return isDhakaDivision ? deliveryCostInsideDhaka : deliveryCostOutsideDhaka;
+        }
+
+        return deliveryCostInsideDhaka;
+    }, [isOutsideDhakaUpazila, selectedDistrictInfo, selectedDivisionInfo, deliveryCostInsideDhaka, deliveryCostOutsideDhaka]);
 
     const paymentChargeLabel = paymentMethod === 'bKash' ? 'bKash Charge' : paymentMethod === 'Nagad' ? 'Nagad Charge' : '';
 
