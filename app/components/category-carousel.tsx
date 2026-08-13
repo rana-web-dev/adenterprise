@@ -2,6 +2,8 @@ import React, { useEffect, useState, useCallback } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { EmblaOptionsType } from 'embla-carousel';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { addToCart } from '@/lib/cart';
 import "./css/categories-carousel.css";
 
 interface CategoryRecord {
