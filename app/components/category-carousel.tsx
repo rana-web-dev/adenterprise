@@ -307,7 +307,7 @@ export const NewArrivalProductsCarousel: React.FC<{ title?: string; limit?: numb
                 regularPrice: typeof product.regularPrice === 'number' ? product.regularPrice : 0,
                 createdAt: product.createdAt,
               }))
-              .sort((a, b) => {
+              .sort((a: NewArrivalProduct, b: NewArrivalProduct) => {
                 const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
                 const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
                 return bTime - aTime;
