@@ -53,6 +53,23 @@ export default function CheckoutPage() {
     const [downloadError, setDownloadError] = useState('');
  
     useEffect(() => {
+        if (typeof window !== 'undefined') {
+            const savedUser = sessionStorage.getItem('my-account-user');
+            if (savedUser) {
+                try {
+                    const parsedUser = JSON.parse(savedUser) as { name?: string; email?: string };
+                    if (parsedUser.name) {
+                        setFullName(parsedUser.name);
+                    }
+                    if (parsedUser.email) {
+                        setEmail(parsedUser.email);
+                    }
+                } catch {
+                    // ignore corrupted session storage data
+                }
+            }
+        }
+
         setItems(readCart());
         setIsHydrated(true);
 

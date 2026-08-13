@@ -117,11 +117,33 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     await connectDB();
 
-    const existingOrders = await Order.find({}).sort({ createdAt: 1 }).lean();
+    const emailQuery = request.nextUrl.searchParams.get('email');
+    const nameQuery = request.nextUrl.searchParams.get('name');
+    const conditions: any[] = [];
+
+    if (typeof emailQuery === 'string' && emailQuery.trim()) {
+      conditions.push({
+        'customer.email': {
+          $regex: new RegExp(`^${emailQuery.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'),
+        },
+      });
+    }
+
+    if (typeof nameQuery === 'string' && nameQuery.trim()) {
+      conditions.push({
+        'customer.fullName': {
+          $regex: new RegExp(`^${nameQuery.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'),
+        },
+      });
+    }
+
+    const filter = conditions.length ? { $or: conditions } : {};
+
+    const existingOrders = await Order.find(filter).sort({ createdAt: 1 }).lean();
     const ordersToUpdate = existingOrders.filter((order) => !order.orderNumber);
 
     if (ordersToUpdate.length > 0) {
@@ -146,7 +168,7 @@ export async function GET() {
       }
     }
 
-    const orders = await Order.find({}).sort({ createdAt: -1 }).lean();
+    const orders = await Order.find(filter).sort({ createdAt: -1 }).lean();
     return NextResponse.json({ success: true, orders });
   } catch (error: any) {
     console.error('Error fetching orders:', error);

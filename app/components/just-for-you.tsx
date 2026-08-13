@@ -123,7 +123,6 @@ export const JustForYou: React.FC<{ title?: string; limit?: number }> = ({
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {items.map((product) => {
           const imageSrc = product.images[0] || '/placeholder-product.png';
-          const displayPrice = product.salePrice > 0 ? product.salePrice : product.regularPrice;
 
           return (
             <div key={product._id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
@@ -140,7 +139,15 @@ export const JustForYou: React.FC<{ title?: string; limit?: number }> = ({
                     {product.name}
                   </h3>
                 </Link>
-                <p className="mb-3 text-sm font-semibold text-slate-900">BDT {displayPrice}</p>
+                <div className="flex flex-col sm:flex-row sm:gap-2">
+                    <p className="sm:mb-4 text-base font-semibold text-slate-600 line-through">
+                        {product.regularPrice > 0 ? `BDT ${product.regularPrice}` : ''}
+                    </p>
+
+                    <p className="mb-4 text-base font-semibold text-red-700">
+                        {product.salePrice > 0 ? `BDT ${product.salePrice}` : ''}
+                    </p>
+                </div>
 
                 <div className="flex flex-col sm:flex-row gap-2">
                   <button

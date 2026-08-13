@@ -1,15 +1,32 @@
 ﻿import 'regenerator-runtime/runtime';
-import { readFileSync } from 'fs';
-import { PDFDocument, rgb, type PDFFont, type RGB } from 'pdf-lib';
-import fontkit from '@pdf-lib/fontkit';
+import { PDFDocument, rgb, StandardFonts, type PDFFont, type RGB } from 'pdf-lib';
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongo';
 import { Order } from '@/lib/models/order';
-
-const FONT_PATH_BENGALI = new URL('../../../public/fonts/NotoSansBengali-Regular.ttf', import.meta.url);
-const FONT_PATH_LATIN = new URL('../../../public/fonts/NotoSans-Regular.ttf', import.meta.url);
 const formatCurrency = (value: number) => `BDT ${value.toFixed(2)}`;
-const normalizeText = (value: string) => value?.normalize?.('NFC') ?? '';
+const isAllowedPdfChar = (char: string) => {
+  const codePoint = char.codePointAt(0) ?? 0;
+
+  if (codePoint === 0x0009 || codePoint === 0x000A || codePoint === 0x000D || codePoint === 0x0020) {
+    return true;
+  }
+
+  if ((codePoint >= 0x0041 && codePoint <= 0x005A) || (codePoint >= 0x0061 && codePoint <= 0x007A) || (codePoint >= 0x0030 && codePoint <= 0x0039)) {
+    return true;
+  }
+
+  return [
+    0x0021, 0x0022, 0x0027, 0x0028, 0x0029, 0x002C, 0x002D, 0x002E, 0x002F,
+    0x003A, 0x003B, 0x003C, 0x003D, 0x003E, 0x003F, 0x005B, 0x005D,
+    0x005F, 0x007B, 0x007D
+  ].includes(codePoint);
+};
+
+const normalizeText = (value: string) => {
+  const text = value?.normalize?.('NFC') ?? '';
+  return Array.from(text).filter((char) => isAllowedPdfChar(char)).join('');
+};
+
 const isBengaliCodePoint = (codePoint: number) => codePoint >= 0x0980 && codePoint <= 0x09FF;
 const isLatinCodePoint = (codePoint: number) =>
   (codePoint >= 0x0041 && codePoint <= 0x005A) || // A-Z
@@ -103,12 +120,9 @@ const getFontForChar = (char: string, currentFont: ScriptType, nextFont: ScriptT
 
 const buildInvoicePdf = async (order: PdfOrder) => {
   const pdfDoc = await PDFDocument.create();
-  pdfDoc.registerFontkit(fontkit);
 
-  const bengaliFontBytes = readFileSync(FONT_PATH_BENGALI);
-  const latinFontBytes = readFileSync(FONT_PATH_LATIN);
-  const bengaliFont = await pdfDoc.embedFont(bengaliFontBytes, { subset: false });
-  const latinFont = await pdfDoc.embedFont(latinFontBytes, { subset: false });
+  const bengaliFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
+  const latinFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
 
   const page = pdfDoc.addPage([595, 842]);
   const { width } = page.getSize();
@@ -285,54 +299,75 @@ const buildInvoicePdf = async (order: PdfOrder) => {
 
   y = Math.min(customerY, paymentY) - lineHeight * 1.5;
 
-  const tableX = margin;
-  const qtyX = 280;
-  const priceX = 360;
-  const totalX = 460;
+  const orderCellX = margin;
+  const itemsCellX = margin + 95;
+  const phoneCellX = margin + 270;
+  const qtyCellX = margin + 360;
+  const shippingCellX = margin + 420;
+  const totalCellX = margin + 495;
 
-  drawText(normalizeText('Product'), tableX, y, { size: 10 });
-  drawText(normalizeText('Qty'), qtyX, y, { size: 10, align: 'right' });
-  drawText(normalizeText('Price'), priceX, y, { size: 10, align: 'right' });
-  drawText(normalizeText('Total'), totalX, y, { size: 10, align: 'right' });
+  drawText(normalizeText('Order'), orderCellX, y, { size: 10 });
+  drawText(normalizeText('Items'), itemsCellX, y, { size: 10 });
+  drawText(normalizeText('Billing Phone'), phoneCellX, y, { size: 10 });
+  drawText(normalizeText('Qty'), qtyCellX, y, { size: 10 });
+  drawText(normalizeText('Delivery Cost'), shippingCellX, y, { size: 10 });
+  drawText(normalizeText('Total'), totalCellX, y, { size: 10 });
   y -= lineHeight;
   page.drawLine({ start: { x: margin, y }, end: { x: width - margin, y }, thickness: 1, color: rgb(0.78, 0.83, 0.88) });
   y -= lineHeight * 0.4;
 
   const items = Array.isArray(order.items) ? (order.items as PdfOrderItem[]) : [];
-  for (const item of items) {
-    const itemName = normalizeText(item.name || '');
-    const productCellWidth = qtyX - tableX - 10;
-    const itemLines = wrapText(itemName, productCellWidth, 10);
-    itemLines.forEach((line, index) => {
-      const currentY = y - index * lineHeight;
-      drawText(line, tableX, currentY, { size: 10 });
-      if (index === 0) {
-        drawText(normalizeText(String(item.quantity ?? 0)), qtyX, currentY, { size: 10, align: 'right' });
-        drawText(normalizeText(formatCurrency(Number(item.salePrice ?? 0))), priceX, currentY, { size: 10, align: 'right' });
-        drawText(normalizeText(formatCurrency((Number(item.salePrice ?? 0) || 0) * (Number(item.quantity ?? 0) || 0))), totalX, currentY, { size: 10, align: 'right' });
-      }
-    });
-    y -= itemLines.length * lineHeight;
-    y -= lineHeight * 0.2;
+  const itemNames = items.map((item) => item.name || 'Unnamed item');
+  const totalQty = items.reduce((sum, item) => sum + (Number(item.quantity ?? 0) || 0), 0);
+  const orderLabel = normalizeText(order.orderNumber || order._id || 'N/A');
+  const itemText = normalizeText(itemNames.join(', '));
+  const billingPhone = normalizeText(order.customer?.phone || 'N/A');
+  const deliveryFee = normalizeText(formatCurrency(Number(order.totals?.shipping ?? 0)));
+  const orderTotal = normalizeText(formatCurrency(Number(order.totals?.total ?? 0)));
+
+  const summaryCellWidth = 80;
+  const itemCellWidth = 150;
+  const phoneCellWidth = 75;
+  const qtyCellWidth = 35;
+  const shippingCellWidth = 70;
+  const totalCellWidth = 70;
+
+  const summaryLines = wrapText(orderLabel, summaryCellWidth, 10);
+  const itemLines = wrapText(itemText, itemCellWidth, 10);
+  const phoneLines = wrapText(billingPhone, phoneCellWidth, 10);
+  const qtyLines = [normalizeText(String(totalQty))];
+  const shippingLines = wrapText(deliveryFee, shippingCellWidth, 10);
+  const totalLines = wrapText(orderTotal, totalCellWidth, 10);
+
+  const rows = Math.max(summaryLines.length, itemLines.length, phoneLines.length, qtyLines.length, shippingLines.length, totalLines.length);
+
+  for (let rowIndex = 0; rowIndex < rows; rowIndex += 1) {
+    const currentY = y - rowIndex * lineHeight;
+    drawText(summaryLines[rowIndex] || '', orderCellX, currentY, { size: 10 });
+    drawText(itemLines[rowIndex] || '', itemsCellX, currentY, { size: 10 });
+    drawText(phoneLines[rowIndex] || '', phoneCellX, currentY, { size: 10 });
+    drawText(qtyLines[rowIndex] || '', qtyCellX, currentY, { size: 10 });
+    drawText(shippingLines[rowIndex] || '', shippingCellX, currentY, { size: 10 });
+    drawText(totalLines[rowIndex] || '', totalCellX, currentY, { size: 10 });
   }
 
-  y -= lineHeight * 0.5;
+  y -= rows * lineHeight + lineHeight * 0.5;
   page.drawLine({ start: { x: margin, y }, end: { x: width - margin, y }, thickness: 1, color: rgb(0.78, 0.83, 0.88) });
   y -= lineHeight * 1.2;
 
-  drawText(normalizeText('Subtotal'), priceX, y, { size: 11 });
-  drawText(normalizeText(formatCurrency(Number(order.totals?.subtotal ?? 0))), totalX, y, { size: 11 });
+  drawText(normalizeText('Subtotal'), margin + 300, y, { size: 11 });
+  drawText(normalizeText(formatCurrency(Number(order.totals?.subtotal ?? 0))), totalCellX, y, { size: 11 });
   y -= lineHeight;
-  drawText(normalizeText('Shipping'), priceX, y, { size: 11 });
-  drawText(normalizeText(formatCurrency(Number(order.totals?.shipping ?? 0))), totalX, y, { size: 11 });
+  drawText(normalizeText('Shipping'), margin + 300, y, { size: 11 });
+  drawText(normalizeText(formatCurrency(Number(order.totals?.shipping ?? 0))), totalCellX, y, { size: 11 });
   y -= lineHeight;
-  drawText(normalizeText(order.paymentMethod === 'bKash' ? 'bKash Charge' : order.paymentMethod === 'Nagad' ? 'Nagad Charge' : 'Payment Charge'), priceX, y, { size: 11 });
-  drawText(normalizeText(formatCurrency(Number(order.totals?.paymentCharge ?? 0))), totalX, y, { size: 11 });
+  drawText(normalizeText(order.paymentMethod === 'bKash' ? 'bKash Charge' : order.paymentMethod === 'Nagad' ? 'Nagad Charge' : 'Payment Charge'), margin + 300, y, { size: 11 });
+  drawText(normalizeText(formatCurrency(Number(order.totals?.paymentCharge ?? 0))), totalCellX, y, { size: 11 });
   y -= lineHeight;
-  page.drawLine({ start: { x: priceX, y }, end: { x: width - margin, y }, thickness: 1.2, color: rgb(0.22, 0.31, 0.46) });
+  page.drawLine({ start: { x: margin + 300, y }, end: { x: width - margin, y }, thickness: 1.2, color: rgb(0.22, 0.31, 0.46) });
   y -= lineHeight * 0.8;
-  drawText(normalizeText('Total'), priceX, y, { size: 14 });
-  drawText(normalizeText(formatCurrency(Number(order.totals?.total ?? 0))), totalX, y, { size: 14 });
+  drawText(normalizeText('Total'), margin + 300, y, { size: 14 });
+  drawText(normalizeText(formatCurrency(Number(order.totals?.total ?? 0))), totalCellX, y, { size: 14 });
   y -= lineHeight * 2;
 
   drawText(normalizeText('Thank you for your order from AS Enterprise.'), margin, y, { size: 10 });

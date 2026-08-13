@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { addToCart, CartItem, readCart } from '@/lib/cart';
 import { useFacebookPixel } from '@/app/hooks/useFacebookPixel';
@@ -36,6 +36,25 @@ const truncateWords = (text: string, maxWords = 10) => {
 };
 
 export default function ProductsPage() {
+    return (
+        <Suspense fallback={
+            <div className="min-h-screen bg-slate-50 text-slate-900">
+                <div className="mx-auto max-w-7xl px-4 py-8 md:px-6 lg:px-8">
+                    <div className="mb-8 h-28 animate-pulse rounded-3xl bg-slate-200" />
+                    <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-4">
+                        {Array.from({ length: 8 }).map((_, index) => (
+                            <div key={index} className="h-80 animate-pulse rounded-2xl bg-slate-200" />
+                        ))}
+                    </div>
+                </div>
+            </div>
+        }>
+            <ProductsPageContent />
+        </Suspense>
+    );
+}
+
+function ProductsPageContent() {
     const hasTracked = useRef(false);
     const viewCategoryTracked = useRef(false);
     const { trackEvent } = useFacebookPixel();
@@ -374,13 +393,18 @@ export default function ProductsPage() {
                                             </div>
 
                                             <Link href={`/products/${product._id}`} className="block">
-                                                <h2 className="mb-2 text-base md:text-lg font-medium sm:font-semibold text-slate-900 hover:text-slate-700 break-words">{title}</h2>
+                                                <h2 className="mb-2 text-base md:text-lg font-medium text-slate-900 hover:text-slate-700 break-words">{title}</h2>
                                             </Link>
-                                            <p className="mb-4 text-sm text-slate-600">
-                                                {product.salePrice > 0 ? `BDT ${product.salePrice}` : `BDT ${product.regularPrice}`}
-                                            </p>
+                                            <div className="flex flex-col sm:flex-row sm:gap-2">
+                                                <p className="sm:mb-4 text-base font-semibold text-slate-600 line-through">
+                                                    {product.regularPrice > 0 ? `BDT ${product.regularPrice}` : ''}
+                                                </p>
 
-                                            <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
+                                                <p className="mb-4 text-base font-semibold text-red-700">
+                                                    {product.salePrice > 0 ? `BDT ${product.salePrice}` : ''}
+                                                </p>
+                                            </div>
+                                            <div className="flex flex-col sm:flex-row justify-between gap-2">
                                                 <button
                                                     type="button"
                                                     onClick={() => handleAddToCart(product)}

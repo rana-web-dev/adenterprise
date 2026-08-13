@@ -900,21 +900,31 @@ export default function ProductDetailsPage() {
                                             <table className="min-w-full text-left text-sm invoice-table">
                                                 <thead className="bg-slate-100 text-slate-600">
                                                     <tr>
-                                                        <th className="px-4 py-3">Product</th>
+                                                        <th className="px-4 py-3">Order</th>
+                                                        <th className="px-4 py-3">Items</th>
+                                                        <th className="px-4 py-3">Billing Phone</th>
                                                         <th className="px-4 py-3">Qty</th>
-                                                        <th className="px-4 py-3">Price</th>
+                                                        <th className="px-4 py-3">Delivery Cost</th>
                                                         <th className="px-4 py-3">Total</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    {Array.isArray(placedOrder.items) && placedOrder.items.map((item: OrderItem) => (
-                                                        <tr key={item._id} className="border-t border-slate-200">
-                                                            <td className="px-4 py-4 text-slate-900">{item.name}</td>
-                                                            <td className="px-4 py-4 text-slate-600">{item.quantity}</td>
-                                                            <td className="px-4 py-4 text-slate-600">BDT {Number(item.salePrice).toFixed(2)}</td>
-                                                            <td className="px-4 py-4 text-slate-900">BDT {(Number(item.salePrice) * Number(item.quantity)).toFixed(2)}</td>
-                                                        </tr>
-                                                    ))}
+                                                    <tr className="border-t border-slate-200">
+                                                        <td className="px-4 py-4 text-slate-900">{placedOrder.orderNumber || placedOrder._id}</td>
+                                                        <td className="px-4 py-4 text-slate-600">
+                                                            {Array.isArray(placedOrder.items) && placedOrder.items.length > 0
+                                                                ? placedOrder.items.map((item) => item.name).join(', ')
+                                                                : 'No items'}
+                                                        </td>
+                                                        <td className="px-4 py-4 text-slate-600">{placedOrder.customer?.phone || 'N/A'}</td>
+                                                        <td className="px-4 py-4 text-slate-600">
+                                                            {Array.isArray(placedOrder.items)
+                                                                ? placedOrder.items.reduce((sum, item) => sum + Number(item.quantity ?? 0), 0)
+                                                                : 0}
+                                                        </td>
+                                                        <td className="px-4 py-4 text-slate-600">BDT {Number(placedOrder.totals?.shipping ?? 0).toFixed(2)}</td>
+                                                        <td className="px-4 py-4 text-slate-900">BDT {Number(placedOrder.totals?.total ?? 0).toFixed(2)}</td>
+                                                    </tr>
                                                 </tbody>
                                             </table>
                                         </div>
