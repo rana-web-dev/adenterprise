@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { addToCart, CartItem, readCart } from '@/lib/cart';
 import { useFacebookPixel } from '@/app/hooks/useFacebookPixel';
 import { generateEventId } from '@/lib/eventId';
@@ -40,13 +40,19 @@ export default function ProductsPage() {
     const viewCategoryTracked = useRef(false);
     const { trackEvent } = useFacebookPixel();
     const router = useRouter();
+    const searchParams = useSearchParams();
     const [products, setProducts] = useState<ProductRecord[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
-    const [selectedCategory, setSelectedCategory] = useState('all');
+    const [selectedCategory, setSelectedCategory] = useState(searchParams?.get('category') || 'all');
     const [sortBy, setSortBy] = useState('featured');
     const [cartItems, setCartItems] = useState<CartItem[]>([]);
     const [categories, setCategories] = useState<string[]>([]);
+
+    useEffect(() => {
+        const categoryParam = searchParams?.get('category') || 'all';
+        setSelectedCategory(categoryParam);
+    }, [searchParams]);
 
     const fetchProducts = async () => {
         try {
@@ -338,7 +344,7 @@ export default function ProductsPage() {
                             No products found for the current search and filters.
                         </div>
                     ) : (
-                        <div className="grid grid-cols-2 gap-4 sm:gap-6 sm:grid-cols-2 xl:grid-cols-4">
+                        <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
                             {filteredProducts.map((product) => {
                                 const displayImage = product.images?.[0] ?? '/placeholder-product.png';
                                 const title = truncateWords(product.name, 10);
@@ -357,7 +363,7 @@ export default function ProductsPage() {
 
                                         <div className="p-4">
                                             <div className="mb-3 flex items-center justify-between">
-                                                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium uppercase tracking-wide text-slate-600">
+                                                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wide text-slate-600">
                                                     {product.category}
                                                 </span>
                                                 {product.featured && (

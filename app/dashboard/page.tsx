@@ -54,7 +54,7 @@ interface CategoryRecord {
     };
 }
 
-type DashboardView = 'dashboard' | 'all-products' | 'add-product' | 'categories' | 'delivery-cost' | 'admin-update' | 'orders';
+type DashboardView = 'dashboard' | 'all-products' | 'add-product' | 'categories' | 'slider' | 'delivery-cost' | 'admin-update' | 'orders';
 
 const formatPrice = (value: number) => `BDT ${value.toFixed(2)}`;
 
@@ -100,6 +100,12 @@ export default function DashboardPage() {
     const [adminSaving, setAdminSaving] = useState(false);
     const [adminNotice, setAdminNotice] = useState('');
     const [categories, setCategories] = useState<CategoryRecord[]>([]);
+    const [desktopSliderImages, setDesktopSliderImages] = useState<Array<{ url: string; key: string }>>([]);
+    const [phoneSliderImages, setPhoneSliderImages] = useState<Array<{ url: string; key: string }>>([]);
+    const [sliderLoading, setSliderLoading] = useState(false);
+    const [sliderSaving, setSliderSaving] = useState(false);
+    const [sliderNotice, setSliderNotice] = useState('');
+    const [sliderError, setSliderError] = useState('');
 
     const getNavButtonClass = (view: DashboardView) =>
         `mb-1 block w-full rounded-lg px-3 py-2 text-left text-sm font-medium transition ${
@@ -135,6 +141,12 @@ export default function DashboardPage() {
         const timeoutId = window.setTimeout(() => setDeliveryCostNotice(''), 1500);
         return () => window.clearTimeout(timeoutId);
     }, [deliveryCostNotice]);
+
+    useEffect(() => {
+        if (!sliderNotice) return;
+        const timeoutId = window.setTimeout(() => setSliderNotice(''), 3000);
+        return () => window.clearTimeout(timeoutId);
+    }, [sliderNotice]);
 
     const fetchProducts = async () => {
         try {
@@ -435,6 +447,111 @@ export default function DashboardPage() {
         }
     };
 
+    const fetchSliderSettings = async () => {
+        try {
+            setSliderLoading(true);
+            const res = await fetch('/api/slider');
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(data?.error || 'Failed to load slider images');
+            }
+            setDesktopSliderImages(Array.isArray(data.desktopSlides) ? data.desktopSlides : []);
+            setPhoneSliderImages(Array.isArray(data.phoneSlides) ? data.phoneSlides : []);
+        } catch (err: any) {
+            console.error('Fetch slider settings error:', err);
+            setDesktopSliderImages([]);
+            setPhoneSliderImages([]);
+            setSliderError(err?.message || 'Failed to load slider images');
+        } finally {
+            setSliderLoading(false);
+        }
+    };
+
+    const uploadSliderImages = async (event: React.ChangeEvent<HTMLInputElement>, type: 'desktop' | 'phone') => {
+        const files = Array.from(event.target.files ?? []);
+        if (!files.length) return;
+
+        try {
+            setSliderLoading(true);
+            setSliderError('');
+
+            const uploadedImages: Array<{ url: string; key: string }> = [];
+            for (const file of files) {
+                const formData = new FormData();
+                formData.append('file', file);
+                formData.append('folder', type === 'desktop' ? 'images/home-slider/desktop' : 'images/home-slider/phone');
+
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData,
+                });
+
+                const result = await response.json();
+                if (!response.ok || !result?.success) {
+                    throw new Error(result?.error || 'Image upload failed');
+                }
+
+                uploadedImages.push({
+                    url: result.url as string,
+                    key: result.fileName as string,
+                });
+            }
+
+            if (type === 'desktop') {
+                setDesktopSliderImages((current) => [...current, ...uploadedImages]);
+            } else {
+                setPhoneSliderImages((current) => [...current, ...uploadedImages]);
+            }
+
+            setSliderNotice(`${type === 'desktop' ? 'Desktop' : 'Phone'} slider images uploaded successfully.`);
+        } catch (err: any) {
+            console.error('Slider upload error:', err);
+            setSliderError(err?.message || 'Failed to upload slider image');
+        } finally {
+            setSliderLoading(false);
+            event.target.value = '';
+        }
+    };
+
+    const removeSliderImage = (type: 'desktop' | 'phone', index: number) => {
+        if (type === 'desktop') {
+            setDesktopSliderImages((current) => current.filter((_, currentIndex) => currentIndex !== index));
+            return;
+        }
+        setPhoneSliderImages((current) => current.filter((_, currentIndex) => currentIndex !== index));
+    };
+
+    const saveSliderSettings = async () => {
+        try {
+            setSliderSaving(true);
+            setSliderError('');
+            setSliderNotice('');
+
+            const res = await fetch('/api/slider', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    desktopSlides: desktopSliderImages,
+                    phoneSlides: phoneSliderImages,
+                }),
+            });
+
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(data?.error || 'Failed to save slider settings');
+            }
+
+            setSliderNotice('Homepage slider settings saved successfully.');
+            setDesktopSliderImages(Array.isArray(data?.slider?.desktopSlides) ? data.slider.desktopSlides : desktopSliderImages);
+            setPhoneSliderImages(Array.isArray(data?.slider?.phoneSlides) ? data.slider.phoneSlides : phoneSliderImages);
+        } catch (err: any) {
+            console.error('Save slider settings error:', err);
+            setSliderError(err?.message || 'Failed to save slider settings');
+        } finally {
+            setSliderSaving(false);
+        }
+    };
+
     const uploadCategoryImage = async (file: File) => {
         const formData = new FormData();
         formData.append('file', file);
@@ -461,6 +578,7 @@ export default function DashboardPage() {
 
     useEffect(() => {
         void fetchCategories();
+        void fetchSliderSettings();
     }, []);
 
     const handleProductCreated = async () => {
@@ -914,6 +1032,17 @@ export default function DashboardPage() {
                         </button>
 
                         <div className="rounded-xl bg-white/5 p-2">
+                            <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">Banner Carousel</p>
+                            <button
+                                type="button"
+                                onClick={() => setActiveView('slider')}
+                                className={getNavButtonClass('slider')}
+                            >
+                                Slider
+                            </button>
+                        </div>
+
+                        <div className="rounded-xl bg-white/5 p-2">
                             <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">Products</p>
                             <button
                                 type="button"
@@ -1155,6 +1284,94 @@ export default function DashboardPage() {
                                     </table>
                                 </div>
                             )}
+                        </section>
+                    ) : null}
+
+                    {activeView === 'slider' ? (
+                        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                            <div className="mb-4 flex items-center justify-between gap-3">
+                                <div>
+                                    <p className="text-sm font-medium text-slate-500">Homepage Banner</p>
+                                    <h2 className="text-2xl font-semibold text-slate-900">Slider</h2>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={saveSliderSettings}
+                                    disabled={sliderSaving || sliderLoading}
+                                    className="rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                >
+                                    {sliderSaving ? 'Saving...' : 'Save Slider'}
+                                </button>
+                            </div>
+
+                            {sliderNotice ? <div className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{sliderNotice}</div> : null}
+                            {sliderError ? <div className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{sliderError}</div> : null}
+
+                            <div className="grid gap-6 lg:grid-cols-2">
+                                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                                    <h3 className="text-lg font-semibold text-slate-900">Slide Images for Desktop (1200 x 440)</h3>
+                                    <label className={`mt-4 flex cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed px-4 py-3 text-sm font-medium transition ${sliderLoading ? 'cursor-not-allowed border-slate-300 bg-slate-100 text-slate-500' : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400'}`}>
+                                        <span>{sliderLoading ? 'Uploading...' : 'Upload Desktop Images'}</span>
+                                        <input type="file" accept="image/*" multiple className="hidden" onChange={(event) => void uploadSliderImages(event, 'desktop')} disabled={sliderLoading} />
+                                    </label>
+                                    <div className="mt-4 space-y-3">
+                                        {desktopSliderImages.length === 0 ? (
+                                            <p className="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-500">No desktop slider images yet.</p>
+                                        ) : (
+                                            desktopSliderImages.map((slide, index) => (
+                                                <div key={`${slide.key}-${index}`} className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+                                                    <div className="relative h-16 w-24 overflow-hidden rounded-lg">
+                                                        <img src={slide.url} alt={`Desktop slide ${index + 1}`} className="h-full w-full object-cover" />
+                                                    </div>
+                                                    <div className="min-w-0 flex-1 text-sm text-slate-600">
+                                                        <p className="truncate font-medium text-slate-800">Desktop slide {index + 1}</p>
+                                                        <p className="truncate text-xs text-slate-500">{slide.key}</p>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => removeSliderImage('desktop', index)}
+                                                        className="hidden items-center justify-center rounded-full bg-rose-600 px-3 py-1.5 text-[10px] font-semibold text-white shadow-md transition group-hover:flex"
+                                                    >
+                                                        Remove
+                                                    </button>
+                                                </div>
+                                            ))
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                                    <h3 className="text-lg font-semibold text-slate-900">Slide Images for Phone (360 x 200)</h3>
+                                    <label className={`mt-4 flex cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed px-4 py-3 text-sm font-medium transition ${sliderLoading ? 'cursor-not-allowed border-slate-300 bg-slate-100 text-slate-500' : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400'}`}>
+                                        <span>{sliderLoading ? 'Uploading...' : 'Upload Phone Images'}</span>
+                                        <input type="file" accept="image/*" multiple className="hidden" onChange={(event) => void uploadSliderImages(event, 'phone')} disabled={sliderLoading} />
+                                    </label>
+                                    <div className="mt-4 space-y-3">
+                                        {phoneSliderImages.length === 0 ? (
+                                            <p className="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-500">No phone slider images yet.</p>
+                                        ) : (
+                                            phoneSliderImages.map((slide, index) => (
+                                                <div key={`${slide.key}-${index}`} className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+                                                    <div className="relative h-16 w-24 overflow-hidden rounded-lg">
+                                                        <img src={slide.url} alt={`Phone slide ${index + 1}`} className="h-full w-full object-cover" />
+                                                    </div>
+                                                    <div className="min-w-0 flex-1 text-sm text-slate-600">
+                                                        <p className="truncate font-medium text-slate-800">Phone slide {index + 1}</p>
+                                                        <p className="truncate text-xs text-slate-500">{slide.key}</p>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => removeSliderImage('phone', index)}
+                                                        className="hidden items-center justify-center rounded-full bg-rose-600 px-3 py-1.5 text-[10px] font-semibold text-white shadow-md transition group-hover:flex"
+                                                    >
+                                                        Remove
+                                                    </button>
+                                                </div>
+                                            ))
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
                         </section>
                     ) : null}
 

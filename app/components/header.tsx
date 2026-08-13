@@ -103,13 +103,14 @@ export default function Header() {
     const pathItems = [
         { path: "/", label: "Home" },
         { path: "/products", label: "Products" },
+        { path: "/about", label: "About Us" },
         { path: "/contact", label: "Contact" }
     ]
 
     return (
         <>
         <div className="bg-(--primary) flex items-center justify-between">
-            <div className="container p-2 px-4 flex items-center justify-between">
+            <div className="container p-2 px-4 md:px-10 flex items-center justify-between">
                 <Link href="/" className="inline-block w-12">
                     <Image 
                         src="/logo.webp" 
@@ -211,7 +212,7 @@ export default function Header() {
             </div>
         </div>
         <div className="bg-(--black)">
-            <nav className="container p-2">
+            <nav className="container p-2 md:px-10">
                 <ul className="flex space-x-4">
                     {pathItems.map(item => {
                         return (

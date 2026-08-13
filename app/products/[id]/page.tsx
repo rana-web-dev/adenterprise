@@ -1007,7 +1007,7 @@ export default function ProductDetailsPage() {
                                         </div>
                                     </div>
 
-                                    <div>
+                                    <div className="hidden">
                                         <label className="mb-2 block text-base font-medium text-white">
                                             ইমেইল (ঐচ্ছিক)
                                         </label>
