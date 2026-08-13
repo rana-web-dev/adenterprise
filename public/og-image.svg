@@ -1,0 +1,23 @@
+<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="630" fill="#0F172A"/>
+  <rect x="60" y="60" width="1080" height="510" rx="28" fill="url(#paint0_linear_1_2)"/>
+  <circle cx="950" cy="180" r="180" fill="#F8D86E" fill-opacity="0.15"/>
+  <circle cx="226" cy="470" r="220" fill="#34D399" fill-opacity="0.12"/>
+  <g>
+    <rect x="122" y="155" width="164" height="164" rx="30" fill="#F8D86E"/>
+    <path d="M168 246C168 227.222 183.222 212 202 212H223.5C242.278 212 257.5 227.222 257.5 246V253.5C257.5 272.278 242.278 287.5 223.5 287.5H202C183.222 287.5 168 272.278 168 253.5V246Z" fill="#0F172A"/>
+    <path d="M204 197.5H222C236.359 197.5 248 209.141 248 223.5V243H178V223.5C178 209.141 189.641 197.5 204 197.5Z" fill="#0F172A"/>
+    <circle cx="176" cy="273" r="10" fill="#F8D86E"/>
+    <circle cx="249" cy="273" r="10" fill="#F8D86E"/>
+  </g>
+  <text x="350" y="272" fill="white" font-family="Arial, Helvetica, sans-serif" font-size="74" font-weight="700">AS Enterprise</text>
+  <text x="350" y="340" fill="#E2E8F0" font-family="Arial, Helvetica, sans-serif" font-size="34" font-weight="500">Smart Everyday Products in Bangladesh</text>
+  <rect x="350" y="390" width="238" height="68" rx="34" fill="#F8D86E"/>
+  <text x="388" y="434" fill="#0F172A" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700">Shop Now</text>
+  <defs>
+    <linearGradient id="paint0_linear_1_2" x1="60" y1="60" x2="1140" y2="570" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0F172A"/>
+      <stop offset="1" stop-color="#1E293B"/>
+    </linearGradient>
+  </defs>
+</svg>

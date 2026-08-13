@@ -1,5 +1,12 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { FiCheckCircle, FiHeadphones, FiPackage, FiTrendingUp } from 'react-icons/fi';
+
+export const metadata: Metadata = {
+  title: 'About Us',
+  description:
+    'Learn about AS Enterprise, our values, and why customers in Bangladesh choose us for trusted everyday products and dependable support.',
+};
 
 const values = [
   {

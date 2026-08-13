@@ -1,5 +1,12 @@
-﻿import { FaWhatsapp } from 'react-icons/fa';
+﻿import type { Metadata } from 'next';
+import { FaWhatsapp } from 'react-icons/fa';
 import { FiMapPin, FiInfo, FiClock } from 'react-icons/fi';
+
+export const metadata: Metadata = {
+  title: 'Contact',
+  description:
+    'Contact AS Enterprise for product questions, delivery support, and quick WhatsApp help for shopping in Bangladesh.',
+};
 
 export default function ContactPage() {
   return (
