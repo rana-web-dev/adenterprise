@@ -82,6 +82,7 @@ export const metadata: Metadata = {
   verification: {
     other: {
       'facebook-domain-verification': 'yj4fm8eo28yn9o0qm3hujzfjbzljlv',
+      'google-site-verification': 'googlea57dfa89ad459a58',
     },
   },
 };
