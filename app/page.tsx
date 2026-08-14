@@ -1,11 +1,32 @@
-"use client"
-
-import { useEffect, useState } from 'react';
+// app/page.tsx
 import { ImageCarousel } from './components/carousel';
-import { FeaturedCategoriesCarousel } from './components/category-carousel';
-import { NewArrivalProductsCarousel } from './components/new-arrivals-carousel';
-import { JustForYou } from './components/just-for-you';
+import { CategoryCarousel } from './components/category-carousel-server';
+import { NewArrivalsCarousel } from './components/new-arrivals-server';
+import { JustForYou } from './components/just-for-you-server';
 
+// ✅ Directly use the API to fetch data
+async function getSliderData() {
+  try {
+    const response = await fetch('http://localhost:3000/api/slider', {
+      next: { revalidate: 60 } // ISR: Revalidate every 60 seconds
+    });
+    
+    if (!response.ok) {
+      throw new Error('Failed to fetch slider');
+    }
+    
+    const data = await response.json();
+    return {
+      desktopSlides: data.desktopSlides || [],
+      phoneSlides: data.phoneSlides || [],
+    };
+  } catch (error) {
+    console.error('Failed to fetch slider:', error);
+    return { desktopSlides: [], phoneSlides: [] };
+  }
+}
+
+// ✅ Fallback slides (if API fails)
 const defaultDesktopSlides = [
   {
     id: 1,
@@ -32,61 +53,27 @@ const defaultMobileSlides = [
   },
 ];
 
-function normalizeSlides(slides: Array<{ url?: string; imageUrl?: string }> = [], fallback: typeof defaultDesktopSlides) {
+function normalizeSlides(slides: Array<{ url?: string }> = [], fallback: typeof defaultDesktopSlides) {
   const normalized = slides
-    .filter((slide) => typeof slide?.url === 'string' || typeof slide?.imageUrl === 'string')
+    .filter((slide) => typeof slide?.url === 'string' && slide.url.trim().length > 0)
     .map((slide, index) => ({
       id: index + 1,
-      imageUrl: slide.url || slide.imageUrl || '',
+      imageUrl: slide.url || '',
       alt: `Slide ${index + 1}`,
-    }))
-    .filter((slide) => slide.imageUrl.trim().length > 0);
+    }));
 
   return normalized.length > 0 ? normalized : fallback;
 }
 
-export default function Home() {
-  const [isPhoneOnly, setIsPhoneOnly] = useState(false);
-  const [desktopSlides, setDesktopSlides] = useState(defaultDesktopSlides);
-  const [mobileSlides, setMobileSlides] = useState(defaultMobileSlides);
-  const [isSliderLoading, setIsSliderLoading] = useState(true);
-  const bannerSkeletonStyle = {
-    background: 'linear-gradient(90deg, #e2e8f0 25%, #f8fafc 50%, #e2e8f0 75%)',
-    backgroundSize: '200% 100%',
-    animation: 'bannerSkeletonShimmer 1.35s ease-in-out infinite',
-  } as const;
+export default async function HomePage() {
+  // ✅ Fetch slider data from API
+  const sliderData = await getSliderData();
 
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(max-width: 767px)');
+  // ✅ Normalize slides
+  const desktopSlides = normalizeSlides(sliderData.desktopSlides, defaultDesktopSlides);
+  const mobileSlides = normalizeSlides(sliderData.phoneSlides, defaultMobileSlides);
 
-    const updateView = () => setIsPhoneOnly(mediaQuery.matches);
-    updateView();
-
-    mediaQuery.addEventListener('change', updateView);
-    return () => mediaQuery.removeEventListener('change', updateView);
-  }, []);
-
-  useEffect(() => {
-    const fetchSliderImages = async () => {
-      try {
-        setIsSliderLoading(true);
-        const response = await fetch('/api/slider');
-        if (!response.ok) return;
-
-        const data = await response.json().catch(() => ({}));
-        setDesktopSlides(normalizeSlides(data?.desktopSlides, defaultDesktopSlides));
-        setMobileSlides(normalizeSlides(data?.phoneSlides, defaultMobileSlides));
-      } catch (error) {
-        console.error('Failed to fetch slider images:', error);
-      } finally {
-        setIsSliderLoading(false);
-      }
-    };
-
-    void fetchSliderImages();
-  }, []);
-
-  const slides = isPhoneOnly ? mobileSlides : desktopSlides;
+  console.log('Desktop Slides:', desktopSlides); // ✅ Debug: Check terminal
 
   return (
     <>
@@ -97,22 +84,20 @@ export default function Home() {
         }
       `}</style>
       <div className="container p-2 md:px-10">
-        {isSliderLoading ? (
-          <div className="relative h-50 overflow-hidden rounded-lg bg-slate-200 sm:h-70 md:h-86 lg:h-110">
-            <div className="absolute inset-0" style={bannerSkeletonStyle} />
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/35 to-transparent" />
-          </div>
-        ) : (
-          <ImageCarousel slides={slides} autoplay={true} />
-        )}
+        {/* ✅ Carousel with dynamic slides */}
+        <ImageCarousel 
+          desktopSlides={desktopSlides} 
+          mobileSlides={mobileSlides} 
+          autoplay={true} 
+        />
         <div className="mt-10">
-        <FeaturedCategoriesCarousel />
-      </div>
-      <div className="mt-10">
-        <NewArrivalProductsCarousel />
-      </div>
+          <CategoryCarousel title="Featured Categories" />
+        </div>
         <div className="mt-10">
-          <JustForYou />
+          <NewArrivalsCarousel title="New Arrivals" limit={8} />
+        </div>
+        <div className="mt-10">
+          <JustForYou title="Just for You" limit={8} />
         </div>
       </div>
     </>

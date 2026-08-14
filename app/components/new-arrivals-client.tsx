@@ -1,3 +1,4 @@
+// app/components/new-arrivals-client.tsx (Client Component)
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
@@ -17,6 +18,12 @@ interface NewArrivalProduct {
   createdAt?: string | Date;
 }
 
+interface NewArrivalsClientProps {
+  products: NewArrivalProduct[];
+  title?: string;
+}
+
+// ✅ Button hooks (same as before)
 const usePrevNextButtons = (emblaApi: any) => {
   const [prevBtnDisabled, setPrevBtnDisabled] = useState(true);
   const [nextBtnDisabled, setNextBtnDisabled] = useState(true);
@@ -39,10 +46,8 @@ const usePrevNextButtons = (emblaApi: any) => {
 
   useEffect(() => {
     if (!emblaApi) return;
-
     onSelect(emblaApi);
     emblaApi.on('reinit', onSelect).on('select', onSelect);
-
     return () => {
       emblaApi.off('reinit', onSelect).off('select', onSelect);
     };
@@ -56,9 +61,9 @@ const usePrevNextButtons = (emblaApi: any) => {
   };
 };
 
+// ✅ Button Components
 const PrevButton = (props: any) => {
   const { disabled, onClick, ...restProps } = props;
-
   return (
     <button
       className={`categories-embla__button categories-embla__button--prev ${
@@ -81,7 +86,6 @@ const PrevButton = (props: any) => {
 
 const NextButton = (props: any) => {
   const { disabled, onClick, ...restProps } = props;
-
   return (
     <button
       className={`categories-embla__button categories-embla__button--next ${
@@ -102,13 +106,8 @@ const NextButton = (props: any) => {
   );
 };
 
-export const NewArrivalProductsCarousel: React.FC<{ title?: string; limit?: number }> = ({
-  title = 'New Arrivals',
-  limit = 8,
-}) => {
+export function NewArrivalsClient({ products, title = 'New Arrivals' }: NewArrivalsClientProps) {
   const router = useRouter();
-  const [items, setItems] = useState<NewArrivalProduct[]>([]);
-  const [loading, setLoading] = useState(true);
 
   const options: EmblaOptionsType = {
     align: 'start',
@@ -149,76 +148,6 @@ export const NewArrivalProductsCarousel: React.FC<{ title?: string; limit?: numb
     router.push('/checkout');
   };
 
-  useEffect(() => {
-    const loadProducts = async () => {
-      try {
-        const res = await fetch(`/api/products?limit=${limit}`);
-        const data = await res.json();
-
-        if (!res.ok) {
-          console.error('Failed to load new arrivals:', data?.error || res.statusText);
-          setItems([]);
-          return;
-        }
-
-        const normalized: NewArrivalProduct[] = Array.isArray(data.products)
-          ? data.products
-              .map((product: any) => ({
-                _id: product._id,
-                name: product.name,
-                category: product.category,
-                images: Array.isArray(product.images) ? product.images.filter(Boolean) : [],
-                salePrice: typeof product.salePrice === 'number' ? product.salePrice : 0,
-                regularPrice: typeof product.regularPrice === 'number' ? product.regularPrice : 0,
-                createdAt: product.createdAt,
-              }))
-              .sort((a: { createdAt: string | number | Date; }, b: { createdAt: string | number | Date; }) => {
-                const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-                const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-                return bTime - aTime;
-              })
-          : [];
-
-        setItems(normalized);
-      } catch (error) {
-        console.error('Error loading new arrivals:', error);
-        setItems([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    void loadProducts();
-  }, [limit]);
-
-  if (loading) {
-    return (
-      <div className="mt-10 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl sm:text-2xl font-medium">{title}</h2>
-        </div>
-        <div className="animate-pulse space-y-3">
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="h-64 rounded-2xl bg-slate-100" />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (items.length === 0) {
-    return (
-      <div className="mt-10 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl sm:text-2xl font-medium">{title}</h2>
-        </div>
-        <p className="text-sm text-slate-500">No new arrivals available right now.</p>
-      </div>
-    );
-  }
-
   return (
     <div className="mt-10 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="mb-4 flex items-center justify-between">
@@ -231,7 +160,7 @@ export const NewArrivalProductsCarousel: React.FC<{ title?: string; limit?: numb
 
       <div className="overflow-hidden" ref={emblaRef}>
         <div className="flex gap-4">
-          {items.map((product) => {
+          {products.map((product) => {
             const imageSrc = product.images[0] || '/placeholder-product.png';
 
             return (
@@ -255,13 +184,12 @@ export const NewArrivalProductsCarousel: React.FC<{ title?: string; limit?: numb
                       </h3>
                     </Link>
                     <div className="flex flex-col sm:flex-row sm:gap-2">
-                        <p className="sm:mb-4 text-base font-semibold text-slate-600 line-through">
-                            {product.regularPrice > 0 ? `BDT ${product.regularPrice}` : ''}
-                        </p>
-
-                        <p className="mb-4 text-base font-semibold text-red-700">
-                            {product.salePrice > 0 ? `BDT ${product.salePrice}` : ''}
-                        </p>
+                      <p className="sm:mb-4 text-base font-semibold text-slate-600 line-through">
+                        {product.regularPrice > 0 ? `BDT ${product.regularPrice}` : ''}
+                      </p>
+                      <p className="mb-4 text-base font-semibold text-red-700">
+                        {product.salePrice > 0 ? `BDT ${product.salePrice}` : ''}
+                      </p>
                     </div>
 
                     <div className="flex gap-2">
@@ -289,5 +217,4 @@ export const NewArrivalProductsCarousel: React.FC<{ title?: string; limit?: numb
       </div>
     </div>
   );
-};
-
+}

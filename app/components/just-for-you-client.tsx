@@ -1,6 +1,7 @@
+// app/components/just-for-you-client.tsx (Client Component)
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { addToCart } from '@/lib/cart';
@@ -15,55 +16,13 @@ interface JustForYouProduct {
   createdAt?: string | Date;
 }
 
-export const JustForYou: React.FC<{ title?: string; limit?: number }> = ({
-  title = 'Just for You',
-  limit = 8,
-}) => {
+interface JustForYouClientProps {
+  products: JustForYouProduct[];
+  title?: string;
+}
+
+export function JustForYouClient({ products, title = 'Just for You' }: JustForYouClientProps) {
   const router = useRouter();
-  const [items, setItems] = useState<JustForYouProduct[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const loadProducts = async () => {
-      try {
-        const res = await fetch(`/api/products?limit=${limit}`);
-        const data = await res.json();
-
-        if (!res.ok) {
-          console.error('Failed to load Just for You products:', data?.error || res.statusText);
-          setItems([]);
-          return;
-        }
-
-        const normalized: JustForYouProduct[] = Array.isArray(data.products)
-          ? data.products
-              .map((product: any) => ({
-                _id: product._id,
-                name: product.name,
-                category: product.category,
-                images: Array.isArray(product.images) ? product.images.filter(Boolean) : [],
-                salePrice: typeof product.salePrice === 'number' ? product.salePrice : 0,
-                regularPrice: typeof product.regularPrice === 'number' ? product.regularPrice : 0,
-                createdAt: product.createdAt,
-              }))
-              .sort((a: { createdAt: string | number | Date; }, b: { createdAt: string | number | Date; }) => {
-                const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-                const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-                return bTime - aTime;
-              })
-          : [];
-
-        setItems(normalized);
-      } catch (error) {
-        console.error('Error loading Just for You products:', error);
-        setItems([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    void loadProducts();
-  }, [limit]);
 
   const handleAddToCart = (product: JustForYouProduct) => {
     addToCart({
@@ -95,33 +54,11 @@ export const JustForYou: React.FC<{ title?: string; limit?: number }> = ({
     router.push('/checkout');
   };
 
-  if (loading) {
-    return (
-      <div className="mt-10">
-        <h2 className="mb-4 text-xl sm:text-2xl font-medium">{title}</h2>
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="h-72 animate-pulse rounded-2xl bg-slate-100" />
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (items.length === 0) {
-    return (
-      <div className="mt-10">
-        <h2 className="mb-4 text-xl sm:text-2xl font-medium">{title}</h2>
-        <p className="text-sm text-slate-500">No products available for you right now.</p>
-      </div>
-    );
-  }
-
   return (
     <div className="my-10">
       <h2 className="mb-4 text-xl sm:text-2xl font-medium">{title}</h2>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        {items.map((product) => {
+        {products.map((product) => {
           const imageSrc = product.images[0] || '/placeholder-product.png';
 
           return (
@@ -140,13 +77,12 @@ export const JustForYou: React.FC<{ title?: string; limit?: number }> = ({
                   </h3>
                 </Link>
                 <div className="flex flex-col sm:flex-row sm:gap-2">
-                    <p className="sm:mb-4 text-base font-semibold text-slate-600 line-through">
-                        {product.regularPrice > 0 ? `BDT ${product.regularPrice}` : ''}
-                    </p>
-
-                    <p className="mb-4 text-base font-semibold text-red-700">
-                        {product.salePrice > 0 ? `BDT ${product.salePrice}` : ''}
-                    </p>
+                  <p className="sm:mb-4 text-base font-semibold text-slate-600 line-through">
+                    {product.regularPrice > 0 ? `BDT ${product.regularPrice}` : ''}
+                  </p>
+                  <p className="mb-4 text-base font-semibold text-red-700">
+                    {product.salePrice > 0 ? `BDT ${product.salePrice}` : ''}
+                  </p>
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-2">
@@ -172,4 +108,4 @@ export const JustForYou: React.FC<{ title?: string; limit?: number }> = ({
       </div>
     </div>
   );
-};
+}
