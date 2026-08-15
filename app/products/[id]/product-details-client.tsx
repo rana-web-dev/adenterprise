@@ -265,6 +265,24 @@ export function ProductDetailsClient({ initialProduct }: ProductDetailsClientPro
         return () => window.clearInterval(intervalId);
     }, [product?.offerTime]);
 
+    // ✅ Fetch delivery costs on component mount
+    useEffect(() => {
+        const fetchDeliveryCosts = async () => {
+            try {
+                const response = await fetch('/api/delivery-cost');
+                const data = await response.json();
+                if (data.success && data.deliveryCost) {
+                    setDeliveryCostInsideDhaka(data.deliveryCost.inside_dhaka ?? 0);
+                    setDeliveryCostOutsideDhaka(data.deliveryCost.outside_dhaka ?? 0);
+                }
+            } catch (error) {
+                console.error('Failed to fetch delivery costs:', error);
+            }
+        };
+
+        fetchDeliveryCosts();
+    }, []);
+
     const handleAdvanceDiscountToggle = (checked: boolean) => {
         setAdvanceDiscount(checked);
         setPaymentMethod(checked ? 'bKash' : 'cash');
