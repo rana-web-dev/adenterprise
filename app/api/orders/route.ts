@@ -6,14 +6,32 @@ const buildOrderDateKey = (date: Date) => `${date.getDate()}${date.getMonth() + 
 const normalizeStatus = (status: string) => {
   const trimmed = status.trim();
   if (!trimmed) return trimmed;
+  const lowered = trimmed.toLowerCase();
+  if (lowered === 'cancellted') return 'Cancelled';
   return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
 };
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const buildOrderNumber = (dateKey: string, sequence: number) => `ASE-${dateKey}-${String(sequence).padStart(4, '0')}`;
+
+// Auto-migration: Ensure all orders have deleted and deletedAt fields
+const migrateOrderFields = async () => {
+  try {
+    await Order.updateMany(
+      { $or: [{ deleted: { $exists: false } }, { deletedAt: { $exists: false } }] },
+      { $set: { deleted: false, deletedAt: null } }
+    );
+  } catch (error) {
+    console.error('Migration error:', error);
+  }
+};
 
 export async function POST(request: NextRequest) {
   try {
     await connectDB();
+    
+    // Auto-migration: Ensure all orders have deleted and deletedAt fields
+    await migrateOrderFields();
 
     const body = await request.json();
 
@@ -108,6 +126,8 @@ export async function POST(request: NextRequest) {
       paymentMethod,
       paymentDetails: normalizedPaymentDetails,
       status: 'Pending',
+      deleted: false,
+      deletedAt: null,
     });
 
     return NextResponse.json({ success: true, order });
@@ -121,14 +141,39 @@ export async function GET(request: NextRequest) {
   try {
     await connectDB();
 
+    // Auto-migration: Ensure all orders have deleted and deletedAt fields
+    await migrateOrderFields();
+
     const emailQuery = request.nextUrl.searchParams.get('email');
     const nameQuery = request.nextUrl.searchParams.get('name');
+    const statusQuery = request.nextUrl.searchParams.get('status');
+    const showDeleted = request.nextUrl.searchParams.get('deleted') === 'true';
+    const statusFilter = typeof statusQuery === 'string' ? statusQuery.trim() : '';
     const conditions: any[] = [];
+
+    // Filter by deleted status
+    if (showDeleted) {
+      conditions.push({ deleted: true });
+    } else {
+      conditions.push({ deleted: { $ne: true } });
+      if (!statusFilter) {
+        conditions.push({ status: { $not: /^(completed|cancelled|cancellted)$/i } });
+      }
+    }
+
+    if (statusFilter) {
+      const normalizedStatusFilter = statusFilter.toLowerCase() === 'cancellted' ? 'cancelled' : statusFilter;
+      conditions.push({
+        status: {
+          $regex: new RegExp(`^${escapeRegex(normalizedStatusFilter)}$`, 'i'),
+        },
+      });
+    }
 
     if (typeof emailQuery === 'string' && emailQuery.trim()) {
       conditions.push({
         'customer.email': {
-          $regex: new RegExp(`^${emailQuery.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'),
+          $regex: new RegExp(`^${escapeRegex(emailQuery.trim())}$`, 'i'),
         },
       });
     }
@@ -136,12 +181,12 @@ export async function GET(request: NextRequest) {
     if (typeof nameQuery === 'string' && nameQuery.trim()) {
       conditions.push({
         'customer.fullName': {
-          $regex: new RegExp(`^${nameQuery.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'),
+          $regex: new RegExp(`^${escapeRegex(nameQuery.trim())}$`, 'i'),
         },
       });
     }
 
-    const filter = conditions.length ? { $or: conditions } : {};
+    const filter = conditions.length ? { $and: conditions } : {};
 
     const existingOrders = await Order.find(filter).sort({ createdAt: 1 }).lean();
     const ordersToUpdate = existingOrders.filter((order) => !order.orderNumber);
@@ -176,13 +221,80 @@ export async function GET(request: NextRequest) {
   }
 }
 
+export async function DELETE(request: NextRequest) {
+  try {
+    await connectDB();
+    
+    // Auto-migration: Ensure all orders have deleted and deletedAt fields
+    await migrateOrderFields();
+    
+    const orderId = request.nextUrl.searchParams.get('id');
+    if (!orderId) return NextResponse.json({ error: 'Order id is required' }, { status: 400 });
+
+    // ✅ Check if permanent delete
+    const permanent = request.nextUrl.searchParams.get('permanent') === 'true';
+    
+    if (permanent) {
+      // ✅ Permanently delete from database
+      const order = await Order.findByIdAndDelete(orderId);
+      if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+      return NextResponse.json({ 
+        success: true, 
+        message: 'Order permanently deleted.' 
+      });
+    }
+
+    // ✅ Soft delete - move to recycle
+    const order = await Order.findById(orderId);
+    if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+
+    order.deleted = true;
+    order.deletedAt = new Date();
+    await order.save();
+
+    return NextResponse.json({ 
+      success: true, 
+      message: 'Order moved to Recycle. It will be permanently deleted after 30 days.',
+      order 
+    });
+  } catch (error: any) {
+    console.error('Error deleting order:', error);
+    return NextResponse.json({ error: error.message || 'Failed to delete order' }, { status: 500 });
+  }
+}
+
+// app/api/orders/route.ts
+
 export async function PUT(request: NextRequest) {
   try {
     await connectDB();
+    
+    // Auto-migration: Ensure all orders have deleted and deletedAt fields
+    await migrateOrderFields();
+    
     const orderId = request.nextUrl.searchParams.get('id');
     if (!orderId) return NextResponse.json({ error: 'Order id is required' }, { status: 400 });
 
     const body = await request.json();
+    
+    // ✅ Check if this is a restore action
+    if (body.action === 'restore') {
+      const order = await Order.findById(orderId);
+      if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+
+      // ✅ Restore the order (remove from recycle)
+      order.deleted = false;
+      order.deletedAt = null;
+      await order.save();
+
+      return NextResponse.json({ 
+        success: true, 
+        message: 'Order restored successfully.',
+        order 
+      });
+    }
+
+    // ✅ Regular update (status or customer info)
     const update: any = {};
 
     if (body.customer && typeof body.customer === 'object') {
@@ -203,21 +315,5 @@ export async function PUT(request: NextRequest) {
   } catch (error: any) {
     console.error('Error updating order:', error);
     return NextResponse.json({ error: error.message || 'Failed to update order' }, { status: 500 });
-  }
-}
-
-export async function DELETE(request: NextRequest) {
-  try {
-    await connectDB();
-    const orderId = request.nextUrl.searchParams.get('id');
-    if (!orderId) return NextResponse.json({ error: 'Order id is required' }, { status: 400 });
-
-    const order = await Order.findByIdAndDelete(orderId);
-    if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 });
-
-    return NextResponse.json({ success: true });
-  } catch (error: any) {
-    console.error('Error deleting order:', error);
-    return NextResponse.json({ error: error.message || 'Failed to delete order' }, { status: 500 });
   }
 }

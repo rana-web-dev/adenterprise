@@ -54,7 +54,7 @@ interface CategoryRecord {
     };
 }
 
-type DashboardView = 'dashboard' | 'all-products' | 'add-product' | 'categories' | 'slider' | 'delivery-cost' | 'admin-update' | 'orders';
+type DashboardView = 'dashboard' | 'all-products' | 'add-product' | 'categories' | 'slider' | 'delivery-cost' | 'admin-update' | 'orders' | 'cancelled' | 'completed' | 'recycle';
 
 const formatPrice = (value: number) => `BDT ${value.toFixed(2)}`;
 
@@ -106,6 +106,8 @@ export default function DashboardPage() {
     const [sliderSaving, setSliderSaving] = useState(false);
     const [sliderNotice, setSliderNotice] = useState('');
     const [sliderError, setSliderError] = useState('');
+    const [deletedOrders, setDeletedOrders] = useState<any[]>([]);
+    const [deletedOrdersLoading, setDeletedOrdersLoading] = useState(false);
 
     const getNavButtonClass = (view: DashboardView) =>
         `mb-1 block w-full rounded-lg px-3 py-2 text-left text-sm font-medium transition ${
@@ -115,6 +117,10 @@ export default function DashboardPage() {
     // Orders
     const [orders, setOrders] = useState<any[]>([]);
     const [ordersLoading, setOrdersLoading] = useState(false);
+    const [cancelledOrders, setCancelledOrders] = useState<any[]>([]);
+    const [cancelledOrdersLoading, setCancelledOrdersLoading] = useState(false);
+    const [completedOrders, setCompletedOrders] = useState<any[]>([]);
+    const [completedOrdersLoading, setCompletedOrdersLoading] = useState(false);
     const [selectedOrder, setSelectedOrder] = useState<any | null>(null);
     const [invoiceOrder, setInvoiceOrder] = useState<any | null>(null);
     const [isDownloadingInvoice, setIsDownloadingInvoice] = useState(false);
@@ -166,6 +172,20 @@ export default function DashboardPage() {
         }
     };
 
+    const fetchDeletedOrders = async () => {
+        try {
+            setDeletedOrdersLoading(true);
+            const res = await fetch('/api/orders?deleted=true');
+            const data = await res.json();
+            setDeletedOrders(Array.isArray(data.orders) ? data.orders : []);
+        } catch (err) {
+            console.error('Fetch deleted orders error:', err);
+            setDeletedOrders([]);
+        } finally {
+            setDeletedOrdersLoading(false);
+        }
+    };
+
     useEffect(() => {
         void fetchProducts();
     }, []);
@@ -182,6 +202,36 @@ export default function DashboardPage() {
             setOrders([]);
         } finally {
             setOrdersLoading(false);
+        }
+    };
+
+    const fetchCancelledOrders = async () => {
+        try {
+            setCancelledOrdersLoading(true);
+            const res = await fetch('/api/orders?status=cancelled');
+            if (!res.ok) throw new Error('Failed to fetch cancelled orders');
+            const data = await res.json();
+            setCancelledOrders(Array.isArray(data.orders) ? data.orders : []);
+        } catch (err) {
+            console.error('Fetch cancelled orders error:', err);
+            setCancelledOrders([]);
+        } finally {
+            setCancelledOrdersLoading(false);
+        }
+    };
+
+    const fetchCompletedOrders = async () => {
+        try {
+            setCompletedOrdersLoading(true);
+            const res = await fetch('/api/orders?status=completed');
+            if (!res.ok) throw new Error('Failed to fetch completed orders');
+            const data = await res.json();
+            setCompletedOrders(Array.isArray(data.orders) ? data.orders : []);
+        } catch (err) {
+            console.error('Fetch completed orders error:', err);
+            setCompletedOrders([]);
+        } finally {
+            setCompletedOrdersLoading(false);
         }
     };
 
@@ -1038,7 +1088,7 @@ export default function DashboardPage() {
                                 onClick={() => setActiveView('slider')}
                                 className={getNavButtonClass('slider')}
                             >
-                                Slider
+                                ↔️ Slider
                             </button>
                         </div>
 
@@ -1049,21 +1099,21 @@ export default function DashboardPage() {
                                 onClick={() => setActiveView('all-products')}
                                 className={getNavButtonClass('all-products')}
                             >
-                                All Products
+                                📦 All Products
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setActiveView('add-product')}
                                 className={getNavButtonClass('add-product')}
                             >
-                                Add Product
+                                ➕ Add Product
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setActiveView('categories')}
                                 className={getNavButtonClass('categories')}
                             >
-                                Categories
+                                🗂️ Categories
                             </button>
                             
                             <button
@@ -1071,7 +1121,31 @@ export default function DashboardPage() {
                                 onClick={() => { setActiveView('orders'); void fetchOrders(); }}
                                 className={getNavButtonClass('orders')}
                             >
-                                Orders
+                               🚚 All Orders
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => { setActiveView('completed'); void fetchCompletedOrders(); }}
+                                className={getNavButtonClass('completed')}
+                            >
+                                ✅ Completed
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => { setActiveView('cancelled'); void fetchCancelledOrders(); }}
+                                className={getNavButtonClass('cancelled')}
+                            >
+                               ❌ Cancelled
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => { setActiveView('recycle'); void fetchDeletedOrders(); }}
+                                className={getNavButtonClass('recycle')}
+                            >
+                                🗑️ Recycle
                             </button>
                         </div>
 
@@ -1082,7 +1156,7 @@ export default function DashboardPage() {
                                 onClick={() => setActiveView('delivery-cost')}
                                 className={getNavButtonClass('delivery-cost')}
                             >
-                                Delivery Cost
+                                💰 Delivery Cost
                             </button>
                         </div>
 
@@ -1093,14 +1167,14 @@ export default function DashboardPage() {
                                 onClick={handleLogout}
                                 className="mb-1 block w-full rounded-lg px-3 py-2 text-left text-sm text-slate-200 transition hover:bg-white/10"
                             >
-                                Logout
+                                🔓 Logout
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setActiveView('admin-update')}
                                 className={getNavButtonClass('admin-update')}
                             >
-                                Update Admin
+                                ✏️ Update Admin
                             </button>
                         </div>
                     </div>
@@ -1717,7 +1791,23 @@ export default function DashboardPage() {
                                                         const res = await fetch(`/api/orders?id=${selectedOrder._id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: orderEditForm.status }) });
                                                         const data = await res.json();
                                                         if (!res.ok) throw new Error(data?.error || 'Failed to save order');
-                                                        setOrders((cur) => cur.map(o => o._id === data.order._id ? data.order : o));
+                                                        const nextStatus = String(data.order.status ?? '').toLowerCase();
+                                                        setOrders((cur) => cur.filter((o) => {
+                                                            if (o._id !== data.order._id) return true;
+                                                            return !['completed', 'cancelled', 'cancellted'].includes(nextStatus);
+                                                        }));
+                                                        setCompletedOrders((cur) => {
+                                                            const next = cur.some((o) => o._id === data.order._id)
+                                                                ? cur.map((o) => o._id === data.order._id ? data.order : o)
+                                                                : [...cur, data.order];
+                                                            return nextStatus === 'completed' ? next : cur.filter((o) => o._id !== data.order._id);
+                                                        });
+                                                        setCancelledOrders((cur) => {
+                                                            const next = cur.some((o) => o._id === data.order._id)
+                                                                ? cur.map((o) => o._id === data.order._id ? data.order : o)
+                                                                : [...cur, data.order];
+                                                            return nextStatus === 'cancelled' || nextStatus === 'cancellted' ? next : cur.filter((o) => o._id !== data.order._id);
+                                                        });
                                                         setOrderNotice('Order updated');
                                                         setSelectedOrder(null);
                                                     } catch (e: any) {
@@ -1736,6 +1826,240 @@ export default function DashboardPage() {
 
                         </section>
                     ) : null}
+
+                    {activeView === 'cancelled' ? (
+                        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                            <div className="mb-4 flex items-center justify-between">
+                                <div>
+                                    <p className="text-sm font-medium text-slate-500">Orders</p>
+                                    <h2 className="text-2xl font-semibold text-slate-900">Cancelled Orders</h2>
+                                </div>
+                                <button type="button" onClick={() => { void fetchCancelledOrders(); }} className="rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white">
+                                    Refresh
+                                </button>
+                            </div>
+
+                            {cancelledOrdersLoading ? (
+                                <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">Loading cancelled orders...</div>
+                            ) : cancelledOrders.length === 0 ? (
+                                <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">No cancelled orders yet.</div>
+                            ) : (
+                                <div className="overflow-x-auto">
+                                    <table className="min-w-full border-separate border-spacing-y-2 text-left text-sm">
+                                        <thead>
+                                            <tr className="text-slate-500">
+                                                <th className="px-3 py-2">Order ID</th>
+                                                <th className="px-3 py-2">Customer</th>
+                                                <th className="px-3 py-2">Phone</th>
+                                                <th className="px-3 py-2">Items</th>
+                                                <th className="px-3 py-2">Total</th>
+                                                <th className="px-3 py-2">Status</th>
+                                                <th className="px-3 py-2">Created</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {cancelledOrders.map((order, index) => (
+                                                <tr key={order._id} className="rounded-2xl bg-slate-50">
+                                                    <td className="rounded-l-2xl px-3 py-3 font-semibold text-slate-900">{order.orderNumber ?? formatOrderId(index)}</td>
+                                                    <td className="px-3 py-3 text-slate-600">{order.customer?.fullName}</td>
+                                                    <td className="px-3 py-3 text-slate-600">{order.customer?.phone}</td>
+                                                    <td className="px-3 py-3 text-slate-600">{Array.isArray(order.items) ? order.items.length : 0}</td>
+                                                    <td className="px-3 py-3 text-slate-600">BDT {order.totals?.total?.toFixed?.(2) ?? '0.00'}</td>
+                                                    <td className="px-3 py-3 text-slate-600 capitalize">{order.status}</td>
+                                                    <td className="rounded-r-2xl px-3 py-3 text-slate-600">{new Date(order.createdAt).toLocaleString()}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </section>
+                    ) : null}
+
+                    {activeView === 'completed' ? (
+                        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                            <div className="mb-4 flex items-center justify-between">
+                                <div>
+                                    <p className="text-sm font-medium text-slate-500">Orders</p>
+                                    <h2 className="text-2xl font-semibold text-slate-900">Completed Orders</h2>
+                                </div>
+                                <button type="button" onClick={() => { void fetchCompletedOrders(); }} className="rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white">
+                                    Refresh
+                                </button>
+                            </div>
+
+                            {completedOrdersLoading ? (
+                                <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">Loading completed orders...</div>
+                            ) : completedOrders.length === 0 ? (
+                                <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">No completed orders yet.</div>
+                            ) : (
+                                <div className="overflow-x-auto">
+                                    <table className="min-w-full border-separate border-spacing-y-2 text-left text-sm">
+                                        <thead>
+                                            <tr className="text-slate-500">
+                                                <th className="px-3 py-2">Order ID</th>
+                                                <th className="px-3 py-2">Customer</th>
+                                                <th className="px-3 py-2">Phone</th>
+                                                <th className="px-3 py-2">Items</th>
+                                                <th className="px-3 py-2">Total</th>
+                                                <th className="px-3 py-2">Status</th>
+                                                <th className="px-3 py-2">Created</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {completedOrders.map((order, index) => (
+                                                <tr key={order._id} className="rounded-2xl bg-slate-50">
+                                                    <td className="rounded-l-2xl px-3 py-3 font-semibold text-slate-900">{order.orderNumber ?? formatOrderId(index)}</td>
+                                                    <td className="px-3 py-3 text-slate-600">{order.customer?.fullName}</td>
+                                                    <td className="px-3 py-3 text-slate-600">{order.customer?.phone}</td>
+                                                    <td className="px-3 py-3 text-slate-600">{Array.isArray(order.items) ? order.items.length : 0}</td>
+                                                    <td className="px-3 py-3 text-slate-600">BDT {order.totals?.total?.toFixed?.(2) ?? '0.00'}</td>
+                                                    <td className="px-3 py-3 text-slate-600 capitalize">{order.status}</td>
+                                                    <td className="rounded-r-2xl px-3 py-3 text-slate-600">{new Date(order.createdAt).toLocaleString()}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </section>
+                    ) : null}
+
+                    {activeView === 'recycle' ? (
+    <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="mb-4 flex items-center justify-between">
+            <div>
+                <p className="text-sm font-medium text-slate-500">Recycle Bin</p>
+                <h2 className="text-2xl font-semibold text-slate-900">Deleted Orders</h2>
+                <p className="text-sm text-slate-500 mt-1">
+                    Orders are automatically permanently deleted after 30 days
+                </p>
+            </div>
+            <button 
+                type="button" 
+                onClick={() => { void fetchDeletedOrders(); }} 
+                className="rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700"
+            >
+                Refresh
+            </button>
+        </div>
+
+        {deletedOrdersLoading ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
+                <div className="flex items-center justify-center gap-2">
+                    <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    Loading deleted orders...
+                </div>
+            </div>
+        ) : deletedOrders.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-16 text-center">
+                <p className="text-5xl mb-4">🗑️</p>
+                <p className="text-lg font-medium text-slate-700">Not found deleted order</p>
+                <p className="text-sm text-slate-500 mt-1">No orders have been deleted yet.</p>
+                <p className="text-xs text-slate-400 mt-2">Deleted orders will appear here and be automatically removed after 30 days.</p>
+            </div>
+        ) : (
+            <div className="overflow-x-auto">
+                <table className="min-w-full border-separate border-spacing-y-2 text-left text-sm">
+                    <thead>
+                        <tr className="text-slate-500">
+                            <th className="px-3 py-2">Order ID</th>
+                            <th className="px-3 py-2">Customer</th>
+                            <th className="px-3 py-2">Phone</th>
+                            <th className="px-3 py-2">Items</th>
+                            <th className="px-3 py-2">Total</th>
+                            <th className="px-3 py-2">Deleted</th>
+                            <th className="px-3 py-2">Days Left</th>
+                            <th className="px-3 py-2">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {deletedOrders.map((order, index) => {
+                            const deletedAt = new Date(order.deletedAt);
+                            const now = new Date();
+                            const daysSinceDeleted = Math.floor((now.getTime() - deletedAt.getTime()) / (1000 * 60 * 60 * 24));
+                            const daysLeft = Math.max(0, 30 - daysSinceDeleted);
+                            
+                            let statusColor = 'bg-emerald-100 text-emerald-700';
+                            if (daysLeft <= 5) statusColor = 'bg-red-100 text-red-700';
+                            else if (daysLeft <= 10) statusColor = 'bg-amber-100 text-amber-700';
+
+                            return (
+                                <tr key={order._id} className="rounded-2xl bg-slate-50 hover:bg-slate-100 transition">
+                                    <td className="rounded-l-2xl px-3 py-3 font-semibold text-slate-900">
+                                        {order.orderNumber ?? `Order ${index + 1}`}
+                                    </td>
+                                    <td className="px-3 py-3 text-slate-600">{order.customer?.fullName}</td>
+                                    <td className="px-3 py-3 text-slate-600">{order.customer?.phone}</td>
+                                    <td className="px-3 py-3 text-slate-600">{Array.isArray(order.items) ? order.items.length : 0}</td>
+                                    <td className="px-3 py-3 text-slate-600 font-medium">BDT {order.totals?.total?.toFixed?.(2) ?? '0.00'}</td>
+                                    <td className="px-3 py-3 text-slate-600 text-xs">{new Date(order.deletedAt).toLocaleString()}</td>
+                                    <td className="px-3 py-3">
+                                        <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${statusColor}`}>
+                                            {daysLeft} day{daysLeft !== 1 ? 's' : ''}
+                                        </span>
+                                    </td>
+                                    <td className="rounded-r-2xl px-3 py-3 flex gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={async () => {
+                                                if (!confirm('Restore this order? It will return to active orders.')) return;
+                                                try {
+                                                    const res = await fetch(`/api/orders?id=${order._id}`, {
+                                                        method: 'PUT',
+                                                        headers: { 'Content-Type': 'application/json' },
+                                                        body: JSON.stringify({ action: 'restore' })
+                                                    });
+                                                    const data = await res.json();
+                                                    if (!res.ok) throw new Error(data?.error || 'Failed to restore order');
+                                                    
+                                                    setDeletedOrders((cur) => cur.filter(o => o._id !== order._id));
+                                                    await fetchOrders(); // Refresh active orders
+                                                    setOrderNotice('Order restored successfully!');
+                                                } catch (e: any) {
+                                                    console.error('Restore error:', e);
+                                                    setOrderError(e?.message || 'Unable to restore order');
+                                                }
+                                            }}
+                                            className="rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition"
+                                        >
+                                            🔄 Restore
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={async () => {
+                                                if (!confirm('⚠️ Permanently delete this order? This action CANNOT be undone!')) return;
+                                                try {
+                                                    const res = await fetch(`/api/orders?id=${order._id}&permanent=true`, {
+                                                        method: 'DELETE'
+                                                    });
+                                                    const data = await res.json();
+                                                    if (!res.ok) throw new Error(data?.error || 'Failed to delete order');
+                                                    
+                                                    setDeletedOrders((cur) => cur.filter(o => o._id !== order._id));
+                                                    setOrderNotice('Order permanently deleted.');
+                                                } catch (e: any) {
+                                                    console.error('Permanent delete error:', e);
+                                                    setOrderError(e?.message || 'Unable to permanently delete order');
+                                                }
+                                            }}
+                                            className="rounded-full bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 transition"
+                                        >
+                                            🗑️ Permanently Delete
+                                        </button>
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            </div>
+        )}
+    </section>
+) : null}
 
                     {activeView === 'admin-update' ? (                        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
                             <div className="mb-4">

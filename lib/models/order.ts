@@ -38,6 +38,8 @@ export interface IOrder extends Document {
     total: number;
   };
   status: string;
+  deleted: boolean;
+  deletedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -90,8 +92,18 @@ const orderSchema = new Schema<IOrder>(
       total: { type: Number, required: true },
     },
     status: { type: String, default: 'Pending' },
+    deleted: { type: Boolean, default: false },
+    deletedAt: { type: Date },
   },
   { timestamps: true, collection: 'orders' }
+);
+
+orderSchema.index(
+  { deletedAt: 1 },
+  { 
+    expireAfterSeconds: 30 * 24 * 60 * 60,
+    partialFilterExpression: { deleted: true } 
+  }
 );
 
 export const Order = mongoose.models.Order || mongoose.model<IOrder>('Order', orderSchema, 'orders');
