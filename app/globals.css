@@ -62,17 +62,17 @@
 
 .sp-offer span {
     display: inline-block;
-    animation: giftPulse 1s ease-in-out infinite;
+    animation: spOffer 1s ease-in-out infinite;
 }
 
-@keyframes giftPulse {
+@keyframes spOffer {
     0%,
     100% {
         transform: scale(1);
     }
 
     50% {
-        transform: scale(1.15);
+        transform: scale(1.04);
     }
 }
 

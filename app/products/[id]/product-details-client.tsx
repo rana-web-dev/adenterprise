@@ -252,7 +252,7 @@ export function ProductDetailsClient({ initialProduct }: ProductDetailsClientPro
         const hours = Math.floor((diff % 86400000) / 3600000);
         const minutes = Math.floor((diff % 3600000) / 60000);
         const seconds = Math.floor((diff % 60000) / 1000);
-        return `আর মাত্র ${days > 0 ? `${days}d ` : ''}${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')} বাকি।`;
+        return `ডিসকাউন্ট অফার শেষ হতে আর মাত্র ${days > 0 ? `${days}d ` : ''}${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')} বাকি, সাথে আজকের জন্য ডেলিভারি চার্জ ফ্রি।`;
     })();
 
     useEffect(() => {
@@ -669,7 +669,7 @@ export function ProductDetailsClient({ initialProduct }: ProductDetailsClientPro
     return (
         <>
             {offerCountdown ? (
-            <div className="sp-offer text-center text-base sm:text-xl font-semibold text-white bg-green-700 py-3 px-4">
+            <div className="sp-offer text-center text-base sm:text-xl font-semibold text-white bg-green-700 py-3 px-4 overflow-hidden">
                 <span suppressHydrationWarning>{offerCountdown}</span>
             </div>
         ) : null}
@@ -1117,7 +1117,7 @@ export function ProductDetailsClient({ initialProduct }: ProductDetailsClientPro
                                                 <span>৳ {subtotal}</span>
                                             </div>
                                             <div className="flex items-center justify-between">
-                                                <span>ডেলিভারি চার্জ</span>
+                                                <span>{deliveryCharge === 0 ? 'আজকের জন্য ডেলিভারি চার্জ ফ্রি' : 'ডেলিভারি চার্জ'} </span>
                                                 <span>৳ {deliveryCharge}</span>
                                             </div>
                                             {paymentCharge > 0 && (
