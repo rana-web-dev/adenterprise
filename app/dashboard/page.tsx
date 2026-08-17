@@ -1711,7 +1711,11 @@ export default function DashboardPage() {
                             {orderError ? <div className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{orderError}</div> : null}
 
                             {ordersLoading ? (
-                                <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">Loading orders...</div>
+                                <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500 flex justify-center items-center gap-2">
+                                    <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
+                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                                    </svg>Loading orders...</div>
                             ) : (
                                 <div className="overflow-x-auto">
                                     <table className="min-w-full border-separate border-spacing-y-2 text-left text-sm">
@@ -1721,6 +1725,7 @@ export default function DashboardPage() {
                                                 <th className="px-3 py-2">Customer</th>
                                                 <th className="px-3 py-2">Phone</th>
                                                 <th className="px-3 py-2">Items</th>
+                                                <th className="px-3 py-2">Qty</th>
                                                 <th className="px-3 py-2">Total</th>
                                                 <th className="px-3 py-2">Status</th>
                                                 <th className="px-3 py-2">Created</th>
@@ -1734,6 +1739,7 @@ export default function DashboardPage() {
                                                     <td className="px-3 py-3 text-slate-600">{order.customer?.fullName}</td>
                                                     <td className="px-3 py-3 text-slate-600">{order.customer?.phone}</td>
                                                     <td className="px-3 py-3 text-slate-600">{Array.isArray(order.items) ? order.items.length : 0}</td>
+                                                    <td className="px-3 py-3 text-slate-600">{Array.isArray(order.items) ? order.items.reduce((total: number, item: any) => total + (item.quantity || 0), 0) : 0}</td>
                                                     <td className="px-3 py-3 text-slate-600">BDT {order.totals?.total?.toFixed?.(2) ?? '0.00'}</td>
                                                     <td className="px-3 py-3 text-slate-600 capitalize">{order.status}</td>
                                                     <td className="px-3 py-3 text-slate-600">{new Date(order.createdAt).toLocaleString()}</td>
@@ -1840,7 +1846,10 @@ export default function DashboardPage() {
                             </div>
 
                             {cancelledOrdersLoading ? (
-                                <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">Loading cancelled orders...</div>
+                                <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500 flex justify-center items-center gap-2"><svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>Loading cancelled orders...</div>
                             ) : cancelledOrders.length === 0 ? (
                                 <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">No cancelled orders yet.</div>
                             ) : (
@@ -1852,6 +1861,7 @@ export default function DashboardPage() {
                                                 <th className="px-3 py-2">Customer</th>
                                                 <th className="px-3 py-2">Phone</th>
                                                 <th className="px-3 py-2">Items</th>
+                                                <th className="px-3 py-2">Qty</th>
                                                 <th className="px-3 py-2">Total</th>
                                                 <th className="px-3 py-2">Status</th>
                                                 <th className="px-3 py-2">Created</th>
@@ -1864,6 +1874,7 @@ export default function DashboardPage() {
                                                     <td className="px-3 py-3 text-slate-600">{order.customer?.fullName}</td>
                                                     <td className="px-3 py-3 text-slate-600">{order.customer?.phone}</td>
                                                     <td className="px-3 py-3 text-slate-600">{Array.isArray(order.items) ? order.items.length : 0}</td>
+                                                    <td className="px-3 py-3 text-slate-600">{Array.isArray(order.items) ? order.items.reduce((total: number, item: any) => total + (item.quantity || 0), 0) : 0}</td>
                                                     <td className="px-3 py-3 text-slate-600">BDT {order.totals?.total?.toFixed?.(2) ?? '0.00'}</td>
                                                     <td className="px-3 py-3 text-slate-600 capitalize">{order.status}</td>
                                                     <td className="rounded-r-2xl px-3 py-3 text-slate-600">{new Date(order.createdAt).toLocaleString()}</td>
@@ -1889,7 +1900,10 @@ export default function DashboardPage() {
                             </div>
 
                             {completedOrdersLoading ? (
-                                <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">Loading completed orders...</div>
+                                <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500 flex justify-center items-center gap-2"><svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
+                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                                </svg>Loading completed orders...</div>
                             ) : completedOrders.length === 0 ? (
                                 <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">No completed orders yet.</div>
                             ) : (
@@ -1901,6 +1915,7 @@ export default function DashboardPage() {
                                                 <th className="px-3 py-2">Customer</th>
                                                 <th className="px-3 py-2">Phone</th>
                                                 <th className="px-3 py-2">Items</th>
+                                                <th className="px-3 py-2">Qty</th>
                                                 <th className="px-3 py-2">Total</th>
                                                 <th className="px-3 py-2">Status</th>
                                                 <th className="px-3 py-2">Created</th>
@@ -1913,6 +1928,7 @@ export default function DashboardPage() {
                                                     <td className="px-3 py-3 text-slate-600">{order.customer?.fullName}</td>
                                                     <td className="px-3 py-3 text-slate-600">{order.customer?.phone}</td>
                                                     <td className="px-3 py-3 text-slate-600">{Array.isArray(order.items) ? order.items.length : 0}</td>
+                                                    <td className="px-3 py-3 text-slate-600">{Array.isArray(order.items) ? order.items.reduce((total: number, item: any) => total + (item.quantity || 0), 0) : 0}</td>
                                                     <td className="px-3 py-3 text-slate-600">BDT {order.totals?.total?.toFixed?.(2) ?? '0.00'}</td>
                                                     <td className="px-3 py-3 text-slate-600 capitalize">{order.status}</td>
                                                     <td className="rounded-r-2xl px-3 py-3 text-slate-600">{new Date(order.createdAt).toLocaleString()}</td>
@@ -1970,6 +1986,7 @@ export default function DashboardPage() {
                             <th className="px-3 py-2">Customer</th>
                             <th className="px-3 py-2">Phone</th>
                             <th className="px-3 py-2">Items</th>
+                            <th className="px-3 py-2">Qty</th>
                             <th className="px-3 py-2">Total</th>
                             <th className="px-3 py-2">Deleted</th>
                             <th className="px-3 py-2">Days Left</th>
@@ -1995,6 +2012,7 @@ export default function DashboardPage() {
                                     <td className="px-3 py-3 text-slate-600">{order.customer?.fullName}</td>
                                     <td className="px-3 py-3 text-slate-600">{order.customer?.phone}</td>
                                     <td className="px-3 py-3 text-slate-600">{Array.isArray(order.items) ? order.items.length : 0}</td>
+                                    <td className="px-3 py-3 text-slate-600">{Array.isArray(order.items) ? order.items.reduce((total: number, item: any) => total + (item.quantity || 0), 0) : 0}</td>
                                     <td className="px-3 py-3 text-slate-600 font-medium">BDT {order.totals?.total?.toFixed?.(2) ?? '0.00'}</td>
                                     <td className="px-3 py-3 text-slate-600 text-xs">{new Date(order.deletedAt).toLocaleString()}</td>
                                     <td className="px-3 py-3">
