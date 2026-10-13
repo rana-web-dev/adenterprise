@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongo';
 import { Category } from '@/lib/models/category';
 import { Product } from '@/lib/models/product';
+import { isImgBBFileKey } from '@/lib/media';
 import { DeleteObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
 const s3Client = new S3Client({
@@ -13,7 +14,7 @@ const s3Client = new S3Client({
 });
 
 async function deleteCategoryImage(imageKey?: string) {
-    if (!imageKey) return;
+    if (!imageKey || isImgBBFileKey(imageKey)) return;
 
     try {
         await s3Client.send(new DeleteObjectCommand({

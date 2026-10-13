@@ -1,5 +1,13 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Image uploads
+
+Product, category, and homepage slider images are uploaded to ImgBB. Set the server-only `IMGBB_API_KEY` environment variable in `.env.local` for local development and in the deployment environment for production. Do not expose this key with a `NEXT_PUBLIC_` prefix.
+
+Product videos continue to use the configured AWS S3 bucket. Removing an image from a product removes its product reference; it does not delete the remote ImgBB copy or legacy S3 object.
+
+To remove legacy S3 image references after switching to ImgBB, open the Products dashboard and choose **Clear old S3 images**. The action requires an admin session, asks for confirmation, clears only legacy S3 image references, and preserves ImgBB images. It does not delete files from S3.
+
 ## Getting Started
 
 First, run the development server:

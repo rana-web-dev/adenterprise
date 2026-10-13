@@ -87,7 +87,9 @@ export default function ProductsPage() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [uploadingMedia, setUploadingMedia] = useState(false);
+    const [clearingLegacyImages, setClearingLegacyImages] = useState(false);
     const [error, setError] = useState('');
+    const [notice, setNotice] = useState('');
     const [selectedProduct, setSelectedProduct] = useState<ProductRecord | null>(null);
     const [formData, setFormData] = useState<ProductFormData>(emptyFormData);
     const [mediaState, setMediaState] = useState(emptyMediaState);
@@ -201,24 +203,28 @@ export default function ProductsPage() {
     };
 
     const removeMedia = async (kind: 'image' | 'video', index: number) => {
-        const key = kind === 'image' ? mediaState.imageKeys[index] : mediaState.videoKeys[index];
+        const storedKey = kind === 'image' ? mediaState.imageKeys[index] : mediaState.videoKeys[index];
+        const key = storedKey || (kind === 'image' ? mediaState.images[index] : '');
 
-        if (!key) {
+        if (!key && kind === 'video') {
             setError('Unable to remove this media because its storage key was not found.');
             return;
         }
 
         try {
-            const response = await fetch('/api/upload', {
-                method: 'DELETE',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ fileName: key }),
-            });
+            if (kind === 'video') {
+                const response = await fetch('/api/upload', {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ fileName: key }),
+                });
 
-            if (!response.ok) {
-                throw new Error('Failed to delete media from storage');
+                if (!response.ok) {
+                    const responseData = await response.json().catch(() => ({}));
+                    throw new Error(responseData.error || 'Failed to delete media from storage');
+                }
             }
 
             setMediaState((prev) => ({
@@ -304,6 +310,37 @@ export default function ProductsPage() {
         }
     };
 
+    const clearLegacyProductImages = async () => {
+        const confirmed = window.confirm(
+            'Remove all legacy S3 product images from product records? New ImgBB images will be kept, and the old S3 files will remain untouched. This cannot be undone.'
+        );
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            setClearingLegacyImages(true);
+            setError('');
+            setNotice('');
+
+            const response = await fetch('/api/products/cleanup-legacy-images', { method: 'POST' });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(result.error || 'Failed to clear legacy product images');
+            }
+
+            setNotice(
+                `Removed ${result.removedImageCount} legacy image(s) from ${result.affectedProductCount} product(s). The files remain in inactive S3 storage.`
+            );
+            await fetchProducts();
+        } catch (cleanupError) {
+            console.error('Clear legacy product images error:', cleanupError);
+            setError(cleanupError instanceof Error ? cleanupError.message : 'Failed to clear legacy product images.');
+        } finally {
+            setClearingLegacyImages(false);
+        }
+    };
+
     return (
         <>
         <style jsx global>{`
@@ -335,8 +372,21 @@ export default function ProductsPage() {
                         <p className="text-sm font-semibold uppercase tracking-[0.25em] text-slate-500">Inventory</p>
                         <h1 className="text-2xl font-semibold text-slate-900">Products</h1>
                     </div>
+                    <button
+                        type="button"
+                        onClick={clearLegacyProductImages}
+                        disabled={clearingLegacyImages || loading}
+                        className="rounded-lg border border-rose-200 px-4 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        {clearingLegacyImages ? 'Clearing old images...' : 'Clear old S3 images'}
+                    </button>
                 </div>
 
+                {notice && (
+                    <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                        {notice}
+                    </div>
+                )}
                 {error && (
                     <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                         {error}

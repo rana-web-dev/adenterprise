@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongo';
 import { Product } from '@/lib/models/product';
+import { isImgBBFileKey } from '@/lib/media';
 import { DeleteObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
 function toNumber(value: unknown): number | undefined {
@@ -189,7 +190,9 @@ export async function DELETE(request: NextRequest) {
         }
 
         const keysToDelete: string[] = [];
-        if (Array.isArray(product.imageKeys)) keysToDelete.push(...product.imageKeys);
+        if (Array.isArray(product.imageKeys)) {
+            keysToDelete.push(...product.imageKeys.filter((key: string) => !isImgBBFileKey(key)));
+        }
         if (Array.isArray(product.videoKeys)) keysToDelete.push(...product.videoKeys);
 
         if (keysToDelete.length > 0) {

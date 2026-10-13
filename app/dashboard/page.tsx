@@ -3,7 +3,6 @@
 import dynamic from 'next/dynamic';
 import 'react-quill-new/dist/quill.snow.css';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AddProductForm from './add-product/page';
@@ -724,25 +723,11 @@ export default function DashboardPage() {
     };
 
     const editRemoveImage = async (index: number) => {
-        const fileName = editForm.imageKeys[index];
-        if (!fileName) {
-            alert('Unable to remove this image because its storage key was not found.');
-            return;
-        }
-
-        try {
-            const res = await fetch('/api/upload', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fileName }) });
-            if (!res.ok) throw new Error('Failed to delete image from storage');
-
-            setEditForm(prev => ({
-                ...prev,
-                images: prev.images.filter((_, i) => i !== index),
-                imageKeys: prev.imageKeys.filter((_, i) => i !== index),
-            }));
-        } catch (err) {
-            console.error('Edit delete image error:', err);
-            alert('Failed to delete image from storage');
-        }
+        setEditForm(prev => ({
+            ...prev,
+            images: prev.images.filter((_, i) => i !== index),
+            imageKeys: prev.imageKeys.filter((_, i) => i !== index),
+        }));
     };
 
     const editRemoveVideo = async (index: number) => {

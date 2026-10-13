@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { isImgBBFileKey } from '@/lib/media';
 import 'react-quill-new/dist/quill.snow.css';
 
 const PENDING_MEDIA_STORAGE_KEY = 'pending-product-media-keys';
@@ -54,12 +55,13 @@ const clearPendingMediaKeys = () => {
 };
 
 const deleteMediaKeysFromStorage = async (fileNames: string[]) => {
-    if (fileNames.length === 0) {
+    const deletableFileNames = fileNames.filter((fileName) => !isImgBBFileKey(fileName));
+    if (deletableFileNames.length === 0) {
         return;
     }
 
     await Promise.all(
-        fileNames.map(async (fileName) => {
+        deletableFileNames.map(async (fileName) => {
             const response = await fetch('/api/upload', {
                 method: 'DELETE',
                 headers: {
@@ -136,7 +138,7 @@ export default function AddProductPage({ onCreated }: { onCreated?: () => void }
             }
 
             void Promise.allSettled(
-                activeKeys.map((fileName) =>
+                activeKeys.filter((fileName) => !isImgBBFileKey(fileName)).map((fileName) =>
                     fetch('/api/upload', {
                         method: 'DELETE',
                         headers: {
