@@ -3,25 +3,21 @@ import { ImageCarousel } from './components/carousel';
 import { CategoryCarousel } from './components/category-carousel-server';
 import { NewArrivalsCarousel } from './components/new-arrivals-server';
 import { JustForYou } from './components/just-for-you-server';
+import { connectDB } from '@/lib/mongo';
+import { Slider } from '@/lib/models/slider';
 
-// ✅ Directly use the API to fetch data
+export const revalidate = 60;
+
 async function getSliderData() {
   try {
-    const response = await fetch('http://localhost:3000/api/slider', {
-      next: { revalidate: 60 } // ISR: Revalidate every 60 seconds
-    });
-    
-    if (!response.ok) {
-      throw new Error('Failed to fetch slider');
-    }
-    
-    const data = await response.json();
+    await connectDB();
+    const data = await Slider.findOne({}).sort({ createdAt: -1 }).lean();
     return {
-      desktopSlides: data.desktopSlides || [],
-      phoneSlides: data.phoneSlides || [],
+      desktopSlides: Array.isArray(data?.desktopSlides) ? data.desktopSlides : [],
+      phoneSlides: Array.isArray(data?.phoneSlides) ? data.phoneSlides : [],
     };
   } catch (error) {
-    console.error('Failed to fetch slider:', error);
+    console.error('Failed to load slider data:', error);
     return { desktopSlides: [], phoneSlides: [] };
   }
 }
@@ -66,14 +62,10 @@ function normalizeSlides(slides: Array<{ url?: string }> = [], fallback: typeof 
 }
 
 export default async function HomePage() {
-  // ✅ Fetch slider data from API
   const sliderData = await getSliderData();
 
-  // ✅ Normalize slides
   const desktopSlides = normalizeSlides(sliderData.desktopSlides, defaultDesktopSlides);
   const mobileSlides = normalizeSlides(sliderData.phoneSlides, defaultMobileSlides);
-
-  console.log('Desktop Slides:', desktopSlides); // ✅ Debug: Check terminal
 
   return (
     <>
@@ -84,7 +76,6 @@ export default async function HomePage() {
         }
       `}</style>
       <div className="container p-2 md:px-10">
-        {/* ✅ Carousel with dynamic slides */}
         <ImageCarousel 
           desktopSlides={desktopSlides} 
           mobileSlides={mobileSlides} 
