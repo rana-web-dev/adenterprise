@@ -107,7 +107,6 @@ export default function PaymentReceiptForm() {
   const [paymentMethod, setPaymentMethod] = useState('bKash');
   const [paymentId, setPaymentId] = useState('');
   const [discount, setDiscount] = useState('0');
-  const [delivery, setDelivery] = useState('0');
   const [paid, setPaid] = useState('');
   const [search, setSearch] = useState('');
   const [products, setProducts] = useState<Product[]>([]);
@@ -129,8 +128,7 @@ export default function PaymentReceiptForm() {
     [selectedProducts]
   );
   const discountAmount = Number(discount) || 0;
-  const deliveryAmount = Number(delivery) || 0;
-  const amountBeforePaymentCharge = subtotal - discountAmount + deliveryAmount;
+  const amountBeforePaymentCharge = subtotal - discountAmount;
   const paymentCharge = Math.floor(amountBeforePaymentCharge / 1000) * 15;
   const grandTotal = amountBeforePaymentCharge + paymentCharge;
   const paidAmount = paid.trim() === '' ? grandTotal : Number(paid);
@@ -330,8 +328,8 @@ export default function PaymentReceiptForm() {
       setError('রসিদে অন্তত একটি পণ্য যোগ করুন।');
       return;
     }
-    if (discountAmount > subtotal + deliveryAmount) {
-      setError('ডিসকাউন্ট পণ্যের মোট মূল্য ও ডেলিভারি চার্জের চেয়ে বেশি হতে পারবে না।');
+    if (discountAmount > subtotal) {
+      setError('ডিসকাউন্ট পণ্যের মোট মূল্যের চেয়ে বেশি হতে পারবে না।');
       return;
     }
     if (!Number.isFinite(paidAmount) || paidAmount < 0) {
@@ -353,7 +351,6 @@ export default function PaymentReceiptForm() {
           paymentMethod,
           paymentId,
           discount: discountAmount,
-          delivery: deliveryAmount,
           paid: paid.trim() === '' ? undefined : paidAmount,
           signatureData,
           items: selectedProducts.map(({ product, quantity }) => ({
@@ -566,10 +563,6 @@ export default function PaymentReceiptForm() {
               <input type="number" min="0" step="0.01" value={discount} onChange={(event) => setDiscount(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" />
             </label>
             <label className="block">
-              <span className="mb-2 block font-semibold text-slate-700">ডেলিভারি চার্জঃ</span>
-              <input type="number" min="0" step="0.01" value={delivery} onChange={(event) => setDelivery(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" />
-            </label>
-            <label className="block">
               <span className="mb-2 block font-semibold text-slate-700">পরিশোধিত টাকাঃ</span>
               <input type="number" min="0" step="0.01" value={paid} onChange={(event) => setPaid(event.target.value)} placeholder={`ডিফল্ট: ৳${formatMoney(grandTotal)}`} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" />
             </label>
@@ -695,7 +688,6 @@ export default function PaymentReceiptForm() {
                 <div className="ml-auto mt-3 w-1/2 text-sm">
                   <div className="flex justify-between border-t border-blue-100 px-3 pb-4"><span>মোট পণ্য মূল্য</span><span>{formatMoney(receipt.subtotal)}</span></div>
                   <div className="flex justify-between border-t border-blue-100 px-3 pb-4"><span>ডিসকাউন্ট</span><span>- {formatMoney(receipt.discount)}</span></div>
-                  <div className="flex justify-between border-t border-blue-100 px-3 pb-4"><span>ডেলিভারি চার্জ</span><span>{formatMoney(receipt.delivery)}</span></div>
                   <div className="flex justify-between border-t border-blue-100 px-3 pb-4"><span>পেমেন্ট মাধ্যম চার্জ (প্রতি পূর্ণ ৳১,০০০-এ ৳১৫)</span><span>{formatMoney(receipt.paymentCharge)}</span></div>
                   <div className="flex items-center justify-between bg-blue-900 px-3 pb-4 text-base font-bold leading-6 text-white"><span>সর্বমোট</span><span>{formatMoney(receipt.grandTotal)}</span></div>
                 </div>

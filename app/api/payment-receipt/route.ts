@@ -42,7 +42,9 @@ export async function POST(request: NextRequest) {
     }
     const signatureData = typeof data.signatureData === 'string' ? data.signatureData : '';
     const discount = parseAmount(data.discount);
-    const delivery = parseAmount(data.delivery);
+    const delivery = data.delivery === undefined || data.delivery === null || data.delivery === ''
+      ? 0
+      : parseAmount(data.delivery);
     const submittedPaid = parseAmount(data.paid);
 
     if (!customerName || !customerPhone) {
@@ -65,7 +67,7 @@ export async function POST(request: NextRequest) {
       delivery === undefined ||
       (data.paid !== undefined && data.paid !== null && data.paid !== '' && submittedPaid === undefined)
     ) {
-      return NextResponse.json({ error: 'Discount, delivery, and paid amounts must be valid non-negative numbers' }, { status: 400 });
+      return NextResponse.json({ error: 'Discount and paid amounts must be valid non-negative numbers' }, { status: 400 });
     }
     if (!Array.isArray(data.items) || data.items.length === 0 || data.items.length > 100) {
       return NextResponse.json({ error: 'Add at least one product to the receipt' }, { status: 400 });
@@ -108,11 +110,11 @@ export async function POST(request: NextRequest) {
       };
     });
     const subtotal = items.reduce((sum, item) => sum + item.total, 0);
-    const amountBeforePaymentCharge = subtotal - discount + delivery;
+    const amountBeforePaymentCharge = subtotal - discount;
     const paymentCharge = Math.floor(amountBeforePaymentCharge / 1000) * 15;
     const grandTotal = amountBeforePaymentCharge + paymentCharge;
     if (!Number.isFinite(grandTotal) || grandTotal < 0) {
-      return NextResponse.json({ error: 'Discount cannot exceed the total product price plus delivery' }, { status: 400 });
+      return NextResponse.json({ error: 'Discount cannot exceed the total product price' }, { status: 400 });
     }
 
     const paid = submittedPaid ?? grandTotal;
