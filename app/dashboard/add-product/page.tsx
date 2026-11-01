@@ -96,6 +96,7 @@ interface ProductFormData {
     solution: string;
     salePrice: string;
     regularPrice: string;
+    discountPercentage: string;
     category: string;
     stock: string;
     offerTime: string;
@@ -109,7 +110,13 @@ interface ProductFormData {
 type FormField = 'name' | 'category' | 'images' | 'salePrice' | 'regularPrice' | 'stock';
 type ValidationErrors = Partial<Record<FormField, string>>;
 
-export default function AddProductPage({ onCreated }: { onCreated?: () => void }) {
+export default function AddProductPage({
+    onCreated,
+    isShopProduct = false,
+}: {
+    onCreated?: () => void;
+    isShopProduct?: boolean;
+}) {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
     const [uploading, setUploading] = useState(false);
@@ -187,6 +194,7 @@ export default function AddProductPage({ onCreated }: { onCreated?: () => void }
         solution: '',
         salePrice: '',
         regularPrice: '',
+        discountPercentage: '',
         category: '',
         stock: '',
         offerTime: '',
@@ -196,6 +204,18 @@ export default function AddProductPage({ onCreated }: { onCreated?: () => void }
         videoKeys: [],
         featured: false,
     });
+    const discountPercentage = Number(formData.discountPercentage);
+    const regularPrice = Number(formData.regularPrice);
+    const discountPrice =
+        formData.discountPercentage.trim() &&
+        formData.regularPrice.trim() &&
+        Number.isFinite(discountPercentage) &&
+        discountPercentage >= 0 &&
+        discountPercentage <= 100 &&
+        Number.isFinite(regularPrice) &&
+        regularPrice >= 0
+            ? regularPrice * (1 - discountPercentage / 100)
+            : null;
     const quillModules = {
         toolbar: [
             ['bold', 'italic', 'underline'],
@@ -468,7 +488,11 @@ export default function AddProductPage({ onCreated }: { onCreated?: () => void }
                     ...formData,
                     salePrice: parseFloat(formData.salePrice) || 0,
                     regularPrice: parseFloat(formData.regularPrice) || 0,
+                    discountPercentage: formData.discountPercentage.trim()
+                        ? parseFloat(formData.discountPercentage)
+                        : undefined,
                     stock: parseInt(formData.stock) || 0,
+                    isShopProduct,
                 }),
             });
 
@@ -632,15 +656,38 @@ export default function AddProductPage({ onCreated }: { onCreated?: () => void }
 
                                <div>
                                    <label className="mb-1 block text-sm font-medium text-slate-700">
-                                       Offer Time
+                                   {isShopProduct ? 'Discount Percentage' : 'Offer Time'}
                                    </label>
-                                   <input
-                                       type="datetime-local"
-                                       name="offerTime"
-                                       value={formData.offerTime}
-                                       onChange={handleChange}
-                                       className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm shadow-sm outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-200"
-                                   />
+                                   {isShopProduct ? (
+                                       <>
+                                           <input
+                                               type="number"
+                                               name="discountPercentage"
+                                               value={formData.discountPercentage}
+                                               onChange={handleChange}
+                                               min="0"
+                                               max="100"
+                                               step="1"
+                                               className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm shadow-sm outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-200"
+                                               placeholder="0"
+                                           />
+                                           {formData.discountPercentage.trim() ? (
+                                               <p className="mt-1 text-sm font-medium text-slate-700" aria-live="polite">
+                                                   {discountPrice === null
+                                                       ? 'Enter a regular price and a discount from 0 to 100%.'
+                                                       : `Discount price: BDT ${discountPrice.toFixed(2)}`}
+                                               </p>
+                                           ) : null}
+                                       </>
+                                   ) : (
+                                       <input
+                                           type="datetime-local"
+                                           name="offerTime"
+                                           value={formData.offerTime}
+                                           onChange={handleChange}
+                                           className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm shadow-sm outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-200"
+                                       />
+                                   )}
                                </div>
 
                                <div className="flex items-center rounded-lg border border-slate-200 bg-white px-3 py-3 md:col-span-2">
@@ -684,79 +731,79 @@ export default function AddProductPage({ onCreated }: { onCreated?: () => void }
                                    </div>
                                </div>
 
-                               <div>
-                                   <label className="mb-1 block text-sm font-medium text-slate-700">
-                                       Product Features
-                                   </label>
-                                   <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                                       <ReactQuill
-                                           theme="snow"
-                                           value={formData.features}
-                                           onChange={(value) => setFormData(prev => ({ ...prev, features: value }))}
-                                           modules={quillModules}
-                                           formats={quillFormats}
-                                           placeholder="Add product features..."
-                                           className="min-h-[140px]"
-                                           style={quillThemeStyles}
-                                       />
-                                   </div>
-                               </div>
-
-                               <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:col-span-2">
-                                   <h4 className="mb-3 text-sm font-semibold text-slate-700">Problem vs Solution</h4>
-
-                                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                                       <div className="md:col-span-2">
-                                           <label className="mb-1 block text-sm font-medium text-slate-700">
-                                               Problem vs Solution Title
-                                           </label>
-                                           <input
-                                               type="text"
-                                               name="problemTitle"
-                                               value={formData.problemTitle}
-                                               onChange={handleChange}
-                                               className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm shadow-sm outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-200"
-                                               placeholder="Enter title"
-                                           />
-                                       </div>
-
+                               {!isShopProduct && (
+                                   <>
                                        <div>
                                            <label className="mb-1 block text-sm font-medium text-slate-700">
-                                               Problem
+                                               Product Features
                                            </label>
                                            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                                                <ReactQuill
                                                    theme="snow"
-                                                   value={formData.problem}
-                                                   onChange={(value) => setFormData(prev => ({ ...prev, problem: value }))}
+                                                   value={formData.features}
+                                                   onChange={(value) => setFormData(prev => ({ ...prev, features: value }))}
                                                    modules={quillModules}
                                                    formats={quillFormats}
-                                                   placeholder="Describe the problem..."
+                                                   placeholder="Add product features..."
                                                    className="min-h-[140px]"
                                                    style={quillThemeStyles}
                                                />
                                            </div>
                                        </div>
-
-                                       <div>
-                                           <label className="mb-1 block text-sm font-medium text-slate-700">
-                                               Solution
-                                           </label>
-                                           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                                               <ReactQuill
-                                                   theme="snow"
-                                                   value={formData.solution}
-                                                   onChange={(value) => setFormData(prev => ({ ...prev, solution: value }))}
-                                                   modules={quillModules}
-                                                   formats={quillFormats}
-                                                   placeholder="Describe the solution..."
-                                                   className="min-h-[140px]"
-                                                   style={quillThemeStyles}
-                                               />
+                                       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:col-span-2">
+                                           <h4 className="mb-3 text-sm font-semibold text-slate-700">Problem vs Solution</h4>
+                                           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                               <div className="md:col-span-2">
+                                                   <label className="mb-1 block text-sm font-medium text-slate-700">
+                                                       Problem vs Solution Title
+                                                   </label>
+                                                   <input
+                                                       type="text"
+                                                       name="problemTitle"
+                                                       value={formData.problemTitle}
+                                                       onChange={handleChange}
+                                                       className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm shadow-sm outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-200"
+                                                       placeholder="Enter title"
+                                                   />
+                                               </div>
+                                               <div>
+                                                   <label className="mb-1 block text-sm font-medium text-slate-700">
+                                                       Problem
+                                                   </label>
+                                                   <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                                                       <ReactQuill
+                                                           theme="snow"
+                                                           value={formData.problem}
+                                                           onChange={(value) => setFormData(prev => ({ ...prev, problem: value }))}
+                                                           modules={quillModules}
+                                                           formats={quillFormats}
+                                                           placeholder="Describe the problem..."
+                                                           className="min-h-[140px]"
+                                                           style={quillThemeStyles}
+                                                       />
+                                                   </div>
+                                               </div>
+                                               <div>
+                                                   <label className="mb-1 block text-sm font-medium text-slate-700">
+                                                       Solution
+                                                   </label>
+                                                   <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                                                       <ReactQuill
+                                                           theme="snow"
+                                                           value={formData.solution}
+                                                           onChange={(value) => setFormData(prev => ({ ...prev, solution: value }))}
+                                                           modules={quillModules}
+                                                           formats={quillFormats}
+                                                           placeholder="Describe the solution..."
+                                                           className="min-h-[140px]"
+                                                           style={quillThemeStyles}
+                                                       />
+                                                   </div>
+                                               </div>
                                            </div>
                                        </div>
-                                   </div>
-                               </div>
+                                   </>
+                               )}
                            </div>
                        </div>
                     </div>

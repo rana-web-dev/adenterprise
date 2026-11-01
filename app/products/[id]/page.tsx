@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     
     try {
         await connectDB();
-        const product = await Product.findById(id).lean();
+        const product = await Product.findOne({ _id: id, isShopProduct: { $ne: true } }).lean();
         
         if (!product) {
             return {
@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 async function getProduct(id: string) {
     try {
         await connectDB();
-        const product = await Product.findById(id).lean();
+        const product = await Product.findOne({ _id: id, isShopProduct: { $ne: true } }).lean();
         
         if (!product) {
             return null;

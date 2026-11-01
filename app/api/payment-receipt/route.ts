@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongo';
 import { PaymentReceipt, PaymentReceiptSequence } from '@/lib/models/payment-receipt';
-import { Product } from '@/lib/models/product';
+import { LocalShopProduct } from '@/lib/models/product';
 import { mongoose } from '@/lib/mongo';
 
 export const runtime = 'nodejs';
@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
     }
 
     await connectDB();
-    const products = await Product.find({
+    const products = await LocalShopProduct.find({
       _id: { $in: submittedItems.map((item) => item.productId) },
     }).select('_id name salePrice regularPrice').lean();
     const productsById = new Map(products.map((product) => [String(product._id), product]));

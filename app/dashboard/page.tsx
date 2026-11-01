@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AddProductForm from './add-product/page';
+import PaymentReceiptForm from '../payment-receipt/payment-receipt-form';
 
 const ReactQuill = dynamic(() => import('react-quill-new').then((mod) => mod.default), {
     ssr: false,
@@ -32,6 +33,7 @@ interface ProductRecord {
     solution: string;
     salePrice: number;
     regularPrice: number;
+    discountPercentage?: number;
     stock: number;
     category: string;
     offerTime?: string;
@@ -41,6 +43,7 @@ interface ProductRecord {
     imageKeys: string[];
     videos: string[];
     videoKeys: string[];
+    isShopProduct: boolean;
     createdAt?: string;
 }
 
@@ -53,21 +56,26 @@ interface CategoryRecord {
     };
 }
 
-type DashboardView = 'dashboard' | 'all-products' | 'add-product' | 'categories' | 'slider' | 'delivery-cost' | 'admin-update' | 'orders' | 'cancelled' | 'completed' | 'recycle';
+type DashboardView = 'dashboard' | 'all-products' | 'add-product' | 'shop-products' | 'add-shop-product' | 'payment-receipt' | 'categories' | 'slider' | 'delivery-cost' | 'admin-update' | 'orders' | 'cancelled' | 'completed' | 'recycle';
 
 const formatPrice = (value: number) => `BDT ${value.toFixed(2)}`;
 
 export default function DashboardPage() {
     const router = useRouter();
     const [products, setProducts] = useState<ProductRecord[]>([]);
+    const [shopProducts, setShopProducts] = useState<ProductRecord[]>([]);
     const [loading, setLoading] = useState(true);
+    const [shopProductsLoading, setShopProductsLoading] = useState(false);
+    const [shopProductsError, setShopProductsError] = useState('');
     const [activeView, setActiveView] = useState<DashboardView>('dashboard');
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [selectedProduct, setSelectedProduct] = useState<ProductRecord | null>(null);
     const [editForm, setEditForm] = useState({
         name: '',
         category: '',
         salePrice: '',
         regularPrice: '',
+        discountPercentage: '',
         stock: '',
         offerTime: '',
         featured: false,
@@ -168,6 +176,26 @@ export default function DashboardPage() {
             setProducts([]);
         } finally {
             setLoading(false);
+        }
+    };
+
+    const fetchShopProducts = async () => {
+        try {
+            setShopProductsLoading(true);
+            setShopProductsError('');
+            const response = await fetch('/api/products?type=shop');
+            if (!response.ok) {
+                throw new Error('Failed to load shop products');
+            }
+
+            const data = await response.json();
+            setShopProducts(Array.isArray(data.products) ? data.products : []);
+        } catch (fetchError) {
+            console.error('Dashboard shop products fetch error:', fetchError);
+            setShopProducts([]);
+            setShopProductsError('Unable to load shop products. Please try again.');
+        } finally {
+            setShopProductsLoading(false);
         }
     };
 
@@ -637,6 +665,12 @@ export default function DashboardPage() {
         setActiveView('all-products');
     };
 
+    const handleShopProductCreated = async () => {
+        setNotice('Shop product created successfully.');
+        await fetchShopProducts();
+        setActiveView('shop-products');
+    };
+
     const openEditModal = (product: ProductRecord) => {
         setSelectedProduct(product);
         setEditForm({
@@ -644,6 +678,7 @@ export default function DashboardPage() {
             category: product.category,
             salePrice: String(product.salePrice ?? ''),
             regularPrice: String(product.regularPrice ?? ''),
+            discountPercentage: String(product.discountPercentage ?? ''),
             stock: String(product.stock ?? ''),
             offerTime: product.offerTime ? new Date(product.offerTime).toISOString().slice(0, 16) : '',
             featured: Boolean(product.featured),
@@ -761,9 +796,18 @@ export default function DashboardPage() {
         const salePrice = Number(editForm.salePrice);
         const regularPrice = Number(editForm.regularPrice);
         const stock = Number(editForm.stock);
+        const discountPercentage = Number(editForm.discountPercentage);
 
         if (!editForm.name.trim() || !editForm.category.trim() || !Number.isFinite(salePrice) || !Number.isFinite(regularPrice) || !Number.isFinite(stock)) {
             setError('Name, category, sale price, regular price, and stock are required.');
+            return;
+        }
+        if (
+            activeView === 'shop-products' &&
+            editForm.discountPercentage.trim() &&
+            (!Number.isFinite(discountPercentage) || discountPercentage < 0 || discountPercentage > 100)
+        ) {
+            setError('Discount percentage must be between 0 and 100.');
             return;
         }
 
@@ -771,7 +815,9 @@ export default function DashboardPage() {
             setSaving(true);
             setError('');
 
-            const response = await fetch(`/api/products?id=${selectedProduct._id}`, {
+            const isLocalShopProduct = activeView === 'shop-products';
+            const productType = isLocalShopProduct ? '&type=shop' : '';
+            const response = await fetch(`/api/products?id=${selectedProduct._id}${productType}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
@@ -782,6 +828,9 @@ export default function DashboardPage() {
                     category: editForm.category,
                     salePrice,
                     regularPrice,
+                    discountPercentage: editForm.discountPercentage.trim()
+                        ? Number(editForm.discountPercentage)
+                        : 0,
                     stock,
                     featured: editForm.featured,
                     description: editForm.description,
@@ -803,9 +852,15 @@ export default function DashboardPage() {
             }
 
             const result = await response.json();
-            setProducts((currentProducts) =>
-                currentProducts.map((product) => (product._id === selectedProduct._id ? result.product : product))
-            );
+            if (isLocalShopProduct) {
+                setShopProducts((currentProducts) =>
+                    currentProducts.map((product) => (product._id === selectedProduct._id ? result.product : product))
+                );
+            } else {
+                setProducts((currentProducts) =>
+                    currentProducts.map((product) => (product._id === selectedProduct._id ? result.product : product))
+                );
+            }
             setNotice('Product updated successfully.');
             closeEditModal();
         } catch (saveError) {
@@ -1027,34 +1082,80 @@ export default function DashboardPage() {
         }
     };
 
-    const handleDeleteProduct = async (productId: string) => {
+    const handleDeleteProduct = async (productId: string, isLocalShopProduct = false) => {
         if (!confirm('Are you sure you want to delete this product? This action cannot be undone.')) return;
 
         try {
             setSaving(true);
-            const res = await fetch(`/api/products?id=${productId}`, { method: 'DELETE' });
+            const productType = isLocalShopProduct ? '&type=shop' : '';
+            const res = await fetch(`/api/products?id=${productId}${productType}`, { method: 'DELETE' });
             if (!res.ok) {
                 const err = await res.json().catch(() => ({}));
                 throw new Error(err.error || 'Failed to delete product');
             }
 
-            setProducts((current) => current.filter((p) => p._id !== productId));
-            setNotice('Product deleted successfully.');
+            if (isLocalShopProduct) {
+                setShopProducts((current) => current.filter((product) => product._id !== productId));
+                setNotice('Local shop product deleted successfully.');
+            } else {
+                setProducts((current) => current.filter((product) => product._id !== productId));
+                setNotice('Product deleted successfully.');
+            }
         } catch (err: any) {
             console.error('Delete product error:', err);
-            setError(err?.message || 'Unable to delete product');
+            const message = err?.message || 'Unable to delete product';
+            setError(message);
         } finally {
             setSaving(false);
         }
     };
 
+    const isLocalShopProductEdit = activeView === 'shop-products';
+    const editRegularPrice = Number(editForm.regularPrice);
+    const editDiscountPercentage = Number(editForm.discountPercentage);
+    const editDiscountPrice =
+        editForm.discountPercentage.trim() &&
+        Number.isFinite(editRegularPrice) &&
+        editRegularPrice >= 0 &&
+        Number.isFinite(editDiscountPercentage) &&
+        editDiscountPercentage >= 0 &&
+        editDiscountPercentage <= 100
+            ? editRegularPrice * (1 - editDiscountPercentage / 100)
+            : null;
+
     return (
         <div className="min-h-screen bg-slate-100 text-slate-900">
             <div className="flex min-h-screen">
-                <aside className="w-60 bg-slate-950 text-white">
-                    <div className="border-b border-white/10 px-6 py-6">
-                        <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400">ASENTERPRISE</p>
-                        <h1 className="mt-2 text-2xl font-semibold">Admin Panel</h1>
+                {mobileMenuOpen ? (
+                    <button
+                        type="button"
+                        aria-label="Close admin menu"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="fixed inset-0 z-40 bg-slate-950/60 md:hidden"
+                    />
+                ) : null}
+
+                <aside
+                    onClickCapture={() => setMobileMenuOpen(false)}
+                    className={`fixed inset-y-0 left-0 z-50 h-screen w-full overflow-y-auto bg-slate-950 text-white transition-transform duration-300 ease-in-out md:left-0 md:top-0 md:z-auto md:h-screen md:w-60 md:shrink-0 md:translate-x-0 ${
+                        mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+                    }`}
+                >
+                    <div className="flex items-center justify-between border-b border-white/10 px-6 py-6">
+                        <div>
+                            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400">ASENTERPRISE</p>
+                            <h1 className="mt-2 text-2xl font-semibold">Admin Panel</h1>
+                        </div>
+                        <button
+                            type="button"
+                            aria-label="Close admin menu"
+                            onClick={() => setMobileMenuOpen(false)}
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/20 text-white hover:bg-white/10 md:hidden"
+                        >
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-6 w-6" stroke="currentColor" strokeWidth="2">
+                                <path strokeLinecap="round" d="m6 6 12 12M18 6 6 18" />
+                            </svg>
+                        </button>
                     </div>
 
                     <div className="space-y-2 px-4 py-5">
@@ -1078,7 +1179,36 @@ export default function DashboardPage() {
                         </div>
 
                         <div className="rounded-xl bg-white/5 p-2">
-                            <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">Products</p>
+                            <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">Local Shop Products</p>
+                            <button
+                                type="button"
+                                onClick={() => setActiveView('add-shop-product')}
+                                className={getNavButtonClass('add-shop-product')}
+                            >
+                                ➕ Add Product
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => { setActiveView('shop-products'); void fetchShopProducts(); }}
+                                className={getNavButtonClass('shop-products')}
+                            >
+                                📦 Total Products
+                            </button>
+                        </div>
+
+                        <div className="rounded-xl bg-white/5 p-2">
+                            <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">Payment Receipt</p>
+                            <button
+                                type="button"
+                                onClick={() => setActiveView('payment-receipt')}
+                                className={getNavButtonClass('payment-receipt')}
+                            >
+                                🧾 Sell Products
+                            </button>
+                        </div>
+
+                        <div className="rounded-xl bg-white/5 p-2">
+                            <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">Products for Global</p>
                             <button
                                 type="button"
                                 onClick={() => setActiveView('all-products')}
@@ -1165,18 +1295,34 @@ export default function DashboardPage() {
                     </div>
                 </aside>
 
-                <main className="flex-1 p-6">
+                <main className="min-w-0 flex-1 p-4 sm:p-6 md:ml-60">
+                    <div className="mb-4 flex items-center gap-3 md:hidden">
+                        <button
+                            type="button"
+                            aria-label="Open admin menu"
+                            aria-expanded={mobileMenuOpen}
+                            onClick={() => setMobileMenuOpen(true)}
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-800 shadow-sm"
+                        >
+                            <span className="sr-only">Open menu</span>
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-6 w-6" stroke="currentColor" strokeWidth="2">
+                                <path strokeLinecap="round" d="M4 6h16M4 12h16M4 18h16" />
+                            </svg>
+                        </button>
+                        <span className="text-sm font-semibold text-slate-700">Admin Panel</span>
+                    </div>
+
                     {activeView === 'dashboard' ? (
-                        <div className="space-y-6">
-                            <div className="rounded-3xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-700 p-8 text-white shadow-sm">
+                        <div className="min-w-0 space-y-6">
+                            <div className="rounded-3xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-700 p-5 text-white shadow-sm sm:p-8">
                                 <p className="text-sm uppercase tracking-[0.2em] text-slate-300">Store Overview</p>
-                                <h2 className="mt-2 text-3xl font-semibold">Dashboard</h2>
+                                <h2 className="mt-2 text-2xl font-semibold sm:text-3xl">Dashboard</h2>
                                 <p className="mt-2 max-w-2xl text-sm text-slate-200">
                                     Track product performance, stock health, and admin-ready actions from one single control center.
                                 </p>
                             </div>
 
-                            <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                            <section className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-4">
                                 <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                                     <p className="text-sm text-slate-500">Total Products</p>
                                     <p className="mt-2 text-3xl font-semibold text-slate-900">{stats.totalProducts}</p>
@@ -1195,10 +1341,10 @@ export default function DashboardPage() {
                                 </div>
                             </section>
 
-                            <section className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
-                                <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-                                    <div className="mb-4 flex items-center justify-between">
-                                        <div>
+                            <section className="grid min-w-0 gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+                                <div className="min-w-0 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                                        <div className="min-w-0">
                                             <h3 className="text-lg font-semibold text-slate-900">Recent Products</h3>
                                             <p className="text-sm text-slate-500">Latest catalog activity</p>
                                         </div>
@@ -1220,14 +1366,14 @@ export default function DashboardPage() {
                                             No products have been added yet.
                                         </div>
                                     ) : (
-                                        <div className="space-y-3">
+                                        <div className="min-w-0 space-y-3">
                                             {recentProducts.map((product) => (
-                                                <div key={product._id} className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-3">
-                                                    <img src={product.images?.[0] ?? '/placeholder-product.png'} alt={product.name} className="h-16 w-16 rounded-xl object-cover" />
+                                                <div key={product._id} className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:gap-4">
+                                                    <img src={product.images?.[0] ?? '/placeholder-product.png'} alt={product.name} className="h-14 w-14 shrink-0 rounded-xl object-cover sm:h-16 sm:w-16" />
                                                     <div className="min-w-0 flex-1">
-                                                        <div className="flex flex-wrap items-center gap-2">
-                                                            <p className="truncate text-sm font-semibold text-slate-900">{product.name}</p>
-                                                            <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-700">
+                                                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                                            <p className="max-w-full truncate text-sm font-semibold text-slate-900">{product.name}</p>
+                                                            <span className="max-w-full truncate rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-700">
                                                                 {product.category}
                                                             </span>
                                                         </div>
@@ -1243,26 +1389,28 @@ export default function DashboardPage() {
                                     )}
                                 </div>
 
-                                <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                                <div className="min-w-0 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                                     <h3 className="text-lg font-semibold text-slate-900">Quick Actions</h3>
                                     <div className="mt-4 grid gap-3">
-                                        <button type="button" onClick={() => setActiveView('add-product')} className="rounded-2xl border border-slate-200 bg-slate-50 p-4 transition hover:border-slate-300 hover:bg-slate-100">
-                                            <p className="text-sm font-semibold text-slate-900">Create a New Product</p>
-                                            <p className="mt-1 text-sm text-slate-500">Add product media, pricing, and editorial details.</p>
+                                        <button type="button" onClick={() => setActiveView('add-product')} className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left transition hover:border-slate-300 hover:bg-slate-100 sm:p-4">
+                                            <p className="break-words text-sm font-semibold text-slate-900">Create a New Product</p>
+                                            <p className="mt-1 break-words text-sm text-slate-500">Add product media, pricing, and editorial details.</p>
                                         </button>
-                                        <button type="button" onClick={() => setActiveView('all-products')} className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-left transition hover:border-slate-300 hover:bg-slate-100">
-                                            <p className="text-sm font-semibold text-slate-900">Manage Existing Products</p>
-                                            <p className="mt-1 text-sm text-slate-500">Update detail fields and pricing from one table.</p>
+                                        <button type="button" onClick={() => setActiveView('all-products')} className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left transition hover:border-slate-300 hover:bg-slate-100 sm:p-4">
+                                            <p className="break-words text-sm font-semibold text-slate-900">Manage Existing Products</p>
+                                            <p className="mt-1 break-words text-sm text-slate-500">Update detail fields and pricing from one table.</p>
                                         </button>
-                                        <button type="button" onClick={() => setActiveView('categories')} className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-left transition hover:border-slate-300 hover:bg-slate-100">
-                                            <p className="text-sm font-semibold text-slate-900">Categories</p>
-                                            <p className="mt-1 text-sm text-slate-500">Add and rename product categories.</p>
+                                        <button type="button" onClick={() => setActiveView('categories')} className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-left transition hover:border-slate-300 hover:bg-slate-100 sm:p-4">
+                                            <p className="break-words text-sm font-semibold text-slate-900">Categories</p>
+                                            <p className="mt-1 break-words text-sm text-slate-500">Add and rename product categories.</p>
                                         </button>
                                     </div>
                                 </div>
                             </section>
                         </div>
                     ) : null}
+
+                    {activeView === 'payment-receipt' ? <PaymentReceiptForm embedded /> : null}
 
                     {activeView === 'add-product' ? (
                         <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -1276,6 +1424,104 @@ export default function DashboardPage() {
                     <div>
                         <AddProductForm onCreated={handleProductCreated} />
                     </div>
+                        </section>
+                    ) : null}
+
+                    {activeView === 'add-shop-product' ? (
+                        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                            <div className="mb-4">
+                                <p className="text-sm font-medium text-slate-500">Local Shop Products</p>
+                                <h2 className="text-2xl font-semibold text-slate-900">Add Shop Product</h2>
+                                <p className="mt-1 text-sm text-slate-500">Shop products are hidden from the public website.</p>
+                            </div>
+                            <AddProductForm isShopProduct onCreated={handleShopProductCreated} />
+                        </section>
+                    ) : null}
+
+                    {activeView === 'shop-products' ? (
+                        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                            <div className="mb-4 flex items-center justify-between gap-4">
+                                <div>
+                                    <p className="text-sm font-medium text-slate-500">Local Shop Products</p>
+                                    <h2 className="text-2xl font-semibold text-slate-900">Total Products</h2>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveView('add-shop-product')}
+                                    className="rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
+                                >
+                                    Add Product
+                                </button>
+                            </div>
+                            {notice ? (
+                                <div className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+                                    {notice}
+                                </div>
+                            ) : null}
+                            {error ? (
+                                <div role="alert" className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                                    {error}
+                                </div>
+                            ) : null}
+                            {shopProductsError ? (
+                                <div className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                                    {shopProductsError}
+                                </div>
+                            ) : null}
+                            {shopProductsLoading ? (
+                                <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
+                                    Loading shop products...
+                                </div>
+                            ) : shopProductsError ? null : shopProducts.length === 0 ? (
+                                <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
+                                    No shop products have been added yet.
+                                </div>
+                            ) : (
+                                <div className="overflow-x-auto">
+                                    <table className="min-w-full border-separate border-spacing-y-2 text-left text-sm">
+                                        <thead>
+                                            <tr className="text-slate-500">
+                                                <th className="px-3 py-2">Product</th>
+                                                <th className="px-3 py-2">Category</th>
+                                                <th className="px-3 py-2">Sale Price</th>
+                                                <th className="px-3 py-2">Regular Price</th>
+                                                <th className="px-3 py-2">Stock</th>
+                                                <th className="px-3 py-2">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {shopProducts.map((product) => (
+                                                <tr key={product._id} className="rounded-2xl bg-slate-50">
+                                                    <td className="rounded-l-2xl px-3 py-3 font-semibold text-slate-900">{product.name}</td>
+                                                    <td className="px-3 py-3 text-slate-600">{product.category}</td>
+                                                    <td className="px-3 py-3 text-slate-600">{formatPrice(product.salePrice)}</td>
+                                                    <td className="px-3 py-3 text-slate-600">{formatPrice(product.regularPrice)}</td>
+                                                    <td className="px-3 py-3 text-slate-600">{product.stock}</td>
+                                                    <td className="rounded-r-2xl px-3 py-3">
+                                                        <div className="flex gap-2">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => openEditModal(product)}
+                                                                className="rounded-full bg-slate-900 px-3 py-2 text-xs font-semibold text-white"
+                                                            >
+                                                                Edit
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => void handleDeleteProduct(product._id, true)}
+                                                                disabled={saving}
+                                                                className="rounded-full bg-rose-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-60"
+                                                            >
+                                                                Delete
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
                         </section>
                     ) : null}
 
@@ -2222,7 +2468,9 @@ export default function DashboardPage() {
                     <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
                         <div className="mb-4 flex items-center justify-between">
                             <div>
-                                <p className="text-sm font-medium text-slate-500">Edit Product</p>
+                                <p className="text-sm font-medium text-slate-500">
+                                    {isLocalShopProductEdit ? 'Edit Local Shop Product' : 'Edit Product'}
+                                </p>
                                 <h3 className="text-2xl font-semibold text-slate-900">{selectedProduct.name}</h3>
                             </div>
                             <button type="button" onClick={closeEditModal} className="rounded-full border border-slate-300 px-3 py-1.5 text-sm text-slate-700">
@@ -2258,15 +2506,38 @@ export default function DashboardPage() {
                                     <input type="number" value={editForm.salePrice} onChange={(event) => setEditForm((prev) => ({ ...prev, salePrice: event.target.value }))} className="w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3" />
                                 </label>
 
-                                <label className="text-sm text-slate-700">
-                                    <span className="mb-1 block font-medium">Offer Time</span>
-                                    <input
-                                        type="datetime-local"
-                                        value={editForm.offerTime}
-                                        onChange={(event) => setEditForm((prev) => ({ ...prev, offerTime: event.target.value }))}
-                                        className="w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3"
-                                    />
-                                </label>
+                                {isLocalShopProductEdit ? (
+                                    <label className="text-sm text-slate-700">
+                                        <span className="mb-1 block font-medium">Discount Percentage</span>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            max="100"
+                                            step="1"
+                                            value={editForm.discountPercentage}
+                                            onChange={(event) => setEditForm((prev) => ({ ...prev, discountPercentage: event.target.value }))}
+                                            className="w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3"
+                                            placeholder="0"
+                                        />
+                                        {editForm.discountPercentage.trim() ? (
+                                            <span className="mt-1 block font-medium text-slate-700" aria-live="polite">
+                                                {editDiscountPrice === null
+                                                    ? 'Enter a regular price and a discount from 0 to 100%.'
+                                                    : `Discount price: BDT ${editDiscountPrice.toFixed(2)}`}
+                                            </span>
+                                        ) : null}
+                                    </label>
+                                ) : (
+                                    <label className="text-sm text-slate-700">
+                                        <span className="mb-1 block font-medium">Offer Time</span>
+                                        <input
+                                            type="datetime-local"
+                                            value={editForm.offerTime}
+                                            onChange={(event) => setEditForm((prev) => ({ ...prev, offerTime: event.target.value }))}
+                                            className="w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3"
+                                        />
+                                    </label>
+                                )}
 
                                 <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
                                     <input type="checkbox" checked={editForm.featured} onChange={(event) => setEditForm((prev) => ({ ...prev, featured: event.target.checked }))} />
@@ -2281,6 +2552,8 @@ export default function DashboardPage() {
                                     </label>
                                 </div>
 
+                                {!isLocalShopProductEdit ? (
+                                    <>
                                 <div className="md:col-span-2">
                                     <label className="text-sm text-slate-700">
                                         <span className="mb-1 block font-medium">Product Features</span>
@@ -2314,6 +2587,8 @@ export default function DashboardPage() {
                                         </div>
                                     </label>
                                 </div>
+                                    </>
+                                ) : null}
 
                                 {/* Images / Videos upload for edit modal */}
                                 <div className="md:col-span-2">

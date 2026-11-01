@@ -10,6 +10,7 @@ export interface IProduct extends Document {
   solution: string;
   salePrice: number;
   regularPrice: number;
+  discountPercentage: number;
   category: string;
   stock: number;
   images: string[];
@@ -17,6 +18,7 @@ export interface IProduct extends Document {
   videos: string[];
   videoKeys: string[];
   featured: boolean;
+  isShopProduct: boolean;
   offerTime?: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -32,6 +34,7 @@ const productSchema = new Schema<IProduct>(
     solution: { type: String },
     salePrice: { type: Number, required: true },
     regularPrice: { type: Number, required: true },
+    discountPercentage: { type: Number, default: 0, min: 0, max: 100 },
     category: { type: String, required: true },
     stock: { type: Number, required: true, default: 0 },
     images: { type: [String], default: [] },
@@ -39,6 +42,7 @@ const productSchema = new Schema<IProduct>(
     videos: { type: [String], default: [] },
     videoKeys: { type: [String], default: [] },
     featured: { type: Boolean, default: false },
+    isShopProduct: { type: Boolean, default: false },
     offerTime: { type: Date },
   },
   { 
@@ -48,3 +52,6 @@ const productSchema = new Schema<IProduct>(
 );
 
 export const Product = mongoose.models.Product || mongoose.model<IProduct>('Product', productSchema);
+export const LocalShopProduct =
+  mongoose.models.LocalShopProduct ||
+  mongoose.model<IProduct>('LocalShopProduct', productSchema, 'localShopProducts');

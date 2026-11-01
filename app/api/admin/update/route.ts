@@ -6,9 +6,9 @@ export async function PUT(request: NextRequest) {
     try {
         const body = await request.json();
         const username = typeof body?.username === 'string' ? body.username.trim() : '';
-        const password = typeof body?.password === 'string' ? body.password.trim() : '';
+        const password = typeof body?.password === 'string' ? body.password : '';
 
-        if (!username || !password) {
+        if (!username || !password.trim()) {
             return NextResponse.json({ error: 'Username and password are required.' }, { status: 400 });
         }
 
@@ -24,8 +24,9 @@ export async function PUT(request: NextRequest) {
         }
 
         return NextResponse.json({ success: true, message: 'Admin credentials updated.' });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Admin update error:', error);
-        return NextResponse.json({ error: error.message || 'Unable to update admin credentials.' }, { status: 500 });
+        const message = error instanceof Error ? error.message : 'Unable to update admin credentials.';
+        return NextResponse.json({ error: message }, { status: 500 });
     }
 }

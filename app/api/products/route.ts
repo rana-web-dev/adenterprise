@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongo';
-import { Product } from '@/lib/models/product';
+import { LocalShopProduct, Product } from '@/lib/models/product';
 import { isImgBBFileKey } from '@/lib/media';
 import { DeleteObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
@@ -30,6 +30,7 @@ function toStringArray(value: unknown) {
 function buildProductPayload(body: Record<string, unknown>) {
     const salePrice = toNumber(body?.salePrice);
     const regularPrice = toNumber(body?.regularPrice);
+    const discountPercentage = toNumber(body?.discountPercentage);
     const stock = toNumber(body?.stock);
     const offerTimeValue = typeof body?.offerTime === 'string' ? body.offerTime.trim() : '';
     const offerTime = offerTimeValue ? new Date(offerTimeValue) : undefined;
@@ -43,6 +44,7 @@ function buildProductPayload(body: Record<string, unknown>) {
         solution: typeof body?.solution === 'string' ? body.solution : '',
         salePrice,
         regularPrice,
+        discountPercentage,
         category: typeof body?.category === 'string' ? body.category.trim() : '',
         stock,
         offerTime,
@@ -51,6 +53,7 @@ function buildProductPayload(body: Record<string, unknown>) {
         videos: toStringArray(body?.videos),
         videoKeys: toStringArray(body?.videoKeys),
         featured: Boolean(body?.featured),
+        isShopProduct: typeof body?.isShopProduct === 'boolean' ? body.isShopProduct : undefined,
     };
 }
 
@@ -67,6 +70,11 @@ function validateProductPayload(productData: ReturnType<typeof buildProductPaylo
         return 'At least one product image is required';
     }
 
+    if (productData.discountPercentage !== undefined &&
+        (productData.discountPercentage < 0 || productData.discountPercentage > 100)) {
+        return 'Discount percentage must be between 0 and 100';
+    }
+
     return null;
 }
 
@@ -75,14 +83,7 @@ export async function GET(request: NextRequest) {
         await connectDB();
 
         const productId = request.nextUrl.searchParams.get('id');
-        if (productId) {
-            const product = await Product.findById(productId).lean();
-            if (!product) {
-                return NextResponse.json({ error: 'Product not found' }, { status: 404 });
-            }
-            return NextResponse.json({ success: true, product });
-        }
-
+        const type = request.nextUrl.searchParams.get('type');
         const search = request.nextUrl.searchParams.get('search')?.trim();
         const limit = toNumber(request.nextUrl.searchParams.get('limit'));
         const filter: Record<string, unknown> = {};
@@ -94,12 +95,42 @@ export async function GET(request: NextRequest) {
             ];
         }
 
-        const query = Product.find(filter).sort({ createdAt: -1 });
+        if (productId) {
+            const productModel = type === 'shop' ? LocalShopProduct : Product;
+            const product = await productModel.findById(productId).lean();
+            if (!product) {
+                return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+            }
+            return NextResponse.json({ success: true, product });
+        }
+
+        if (type === 'shop') {
+            const query = LocalShopProduct.find(filter).sort({ createdAt: -1 });
+            if (typeof limit === 'number') {
+                query.limit(limit);
+            }
+            const products = await query.lean();
+            return NextResponse.json({ success: true, products });
+        }
+
+        const globalFilter = type === 'all' ? filter : { ...filter, isShopProduct: { $ne: true } };
+        const query = Product.find(globalFilter).sort({ createdAt: -1 });
         if (typeof limit === 'number') {
             query.limit(limit);
         }
 
         const products = await query.lean();
+        if (type === 'all') {
+            const localShopQuery = LocalShopProduct.find(filter).sort({ createdAt: -1 });
+            if (typeof limit === 'number') {
+                localShopQuery.limit(limit);
+            }
+            const localShopProducts = await localShopQuery.lean();
+            const combinedProducts = [...products, ...localShopProducts]
+                .sort((left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime())
+                .slice(0, typeof limit === 'number' ? limit : undefined);
+            return NextResponse.json({ success: true, products: combinedProducts });
+        }
 
         return NextResponse.json({ success: true, products });
     } catch (error: unknown) {
@@ -124,7 +155,12 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: validationError }, { status: 400 });
         }
 
-        const product = await Product.create(productData);
+        const productModel = productData.isShopProduct ? LocalShopProduct : Product;
+        const product = await productModel.create({
+            ...productData,
+            discountPercentage: productData.discountPercentage ?? 0,
+            isShopProduct: productData.isShopProduct ?? false,
+        });
 
         return NextResponse.json({ success: true, product });
     } catch (error: unknown) {
@@ -155,7 +191,13 @@ export async function PUT(request: NextRequest) {
             return NextResponse.json({ error: validationError }, { status: 400 });
         }
 
-        const product = await Product.findByIdAndUpdate(productId, productData, {
+        const { isShopProduct, discountPercentage, ...productFields } = productData;
+        const productModel = request.nextUrl.searchParams.get('type') === 'shop' ? LocalShopProduct : Product;
+        const product = await productModel.findByIdAndUpdate(productId, {
+            ...productFields,
+            ...(discountPercentage === undefined ? {} : { discountPercentage }),
+            ...(isShopProduct === undefined ? {} : { isShopProduct }),
+        }, {
             new: true,
             runValidators: true,
         });
@@ -184,7 +226,8 @@ export async function DELETE(request: NextRequest) {
             return NextResponse.json({ error: 'Product id is required' }, { status: 400 });
         }
 
-        const product = await Product.findById(productId).lean();
+        const productModel = request.nextUrl.searchParams.get('type') === 'shop' ? LocalShopProduct : Product;
+        const product = await productModel.findById(productId).lean();
         if (!product) {
             return NextResponse.json({ error: 'Product not found' }, { status: 404 });
         }
@@ -214,7 +257,7 @@ export async function DELETE(request: NextRequest) {
             }
         }
 
-        await Product.findByIdAndDelete(productId);
+        await productModel.findByIdAndDelete(productId);
 
         return NextResponse.json({ success: true });
     } catch (error: unknown) {

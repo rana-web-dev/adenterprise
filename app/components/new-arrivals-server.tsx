@@ -18,7 +18,7 @@ async function getNewArrivals(limit: number = 8) {
   try {
     await connectDB();
     
-    const products = await Product.find({})
+    const products = await Product.find({ isShopProduct: { $ne: true } })
       .sort({ createdAt: -1 }) // Newest first
       .limit(limit)
       .lean();

@@ -30,7 +30,7 @@ async function getProducts() {
         await connectDB();
         console.log('✅ Connected to MongoDB');
         
-        const products = await Product.find({})
+        const products = await Product.find({ isShopProduct: { $ne: true } })
             .sort({ createdAt: -1 })
             .lean();
         

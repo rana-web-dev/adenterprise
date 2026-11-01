@@ -101,7 +101,7 @@ function convertModernColors(value: string, context: CanvasRenderingContext2D): 
   return result;
 }
 
-export default function PaymentReceiptForm() {
+export default function PaymentReceiptForm({ embedded = false }: { embedded?: boolean }) {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('bKash');
@@ -144,7 +144,7 @@ export default function PaymentReceiptForm() {
       setSearching(true);
       setSearchError('');
       try {
-        const response = await fetch(`/api/products?search=${encodeURIComponent(query)}&limit=10`, {
+        const response = await fetch(`/api/products?type=shop&search=${encodeURIComponent(query)}&limit=10`, {
           signal: controller.signal,
         });
         const data = await response.json();
@@ -398,7 +398,7 @@ export default function PaymentReceiptForm() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 px-4 py-8">
+    <main className={embedded ? 'min-h-0 bg-transparent' : 'min-h-screen bg-slate-100 px-4 py-8'}>
       <div className="mx-auto w-full max-w-5xl">
         <h1 className="mb-6 text-center text-3xl font-bold text-blue-950">পেমেন্ট রসিদ তৈরি করুন</h1>
 

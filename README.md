@@ -8,6 +8,10 @@ Product videos continue to use the configured AWS S3 bucket. Removing an image f
 
 To remove legacy S3 image references after switching to ImgBB, open the Products dashboard and choose **Clear old S3 images**. The action requires an admin session, asks for confirmation, clears only legacy S3 image references, and preserves ImgBB images. It does not delete files from S3.
 
+## Admin login
+
+The first admin account is created the first time valid bootstrap credentials are used to sign in while the MongoDB `admin` collection is empty. Set the server-only `ADMIN_USERNAME` and `ADMIN_PASSWORD` environment variables in `.env.local` for local development and in the deployment environment for production. These values must match the username and password entered on the admin login page. Once the account exists, sign in with the credentials stored in MongoDB; changing the environment variables does not reset an existing account.
+
 ## Getting Started
 
 First, run the development server:
